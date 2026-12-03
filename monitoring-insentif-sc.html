@@ -929,5 +929,262 @@
   pSemua();
 })();
 </script>
+  <script>
+/* Tombol Download PDF & Excel — Template Klaim Insentif SC (halaman outlet) */
+(function () {
+  const PERIODE = "202611";
+  const LABEL_PERIODE = "1 NOVEMBER - 30 NOVEMBER 2026";
+  const NO_LAPORAN = "LPR-APO-4557-004";
+  const K = { psr: 1, kode: 2, outlet: 3, produk: 5, periode: 6, qty: 7, realUb: 9, realSales: 10 };
+
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function norm(s) { return String(s ?? "").replace(/\s+/g, " ").trim().toLowerCase(); }
+  function angka(v) {
+    if (typeof SheetData !== "undefined" && typeof SheetData.toNumber === "function") return SheetData.toNumber(v) || 0;
+    const n = Number(String(v ?? "").replace(/[^0-9.-]/g, ""));
+    return isNaN(n) ? 0 : n;
+  }
+  function fmt(n) { return Number(n || 0).toLocaleString("id-ID"); }
+  function namaFile(s) { return String(s || "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, ""); }
+
+  function ambil() {
+    if (typeof SheetData === "undefined") return { error: "Data belum siap. Tunggu sebentar lalu coba lagi." };
+    const q = new URLSearchParams(location.search);
+    const psr = q.get("psr") || "";
+    const outlet = q.get("outlet") || "";
+    if (!outlet) return null;
+
+    const d = SheetData.get("insentifSc");
+    if (!d || d.status === "memuat" || !Array.isArray(d.rows) || !d.rows.length) {
+      return { error: "Data belum siap. Tunggu sebentar lalu coba lagi." };
+    }
+
+    let psrNow = "", kodeNow = "", outletNow = "";
+    let namaPsr = psr, kodeOutlet = "", namaOutlet = outlet;
+    const produk = [];
+    const sudah = new Set();
+
+    d.rows.forEach(r => {
+      const p = String(r[K.psr] ?? "").trim();
+      const k = String(r[K.kode] ?? "").trim();
+      const o = String(r[K.outlet] ?? "").trim();
+      if (p) psrNow = p;
+      if (k) kodeNow = k;
+      if (o) outletNow = o;
+
+      if (psr && norm(psrNow) !== norm(psr)) return;
+      if (norm(outletNow) !== norm(outlet)) return;
+      if (String(r[K.periode] ?? "").trim() !== PERIODE) return;
+
+      const qtyST = angka(r[K.qty]);
+      const realUb = angka(r[K.realUb]);
+      if (!(realUb > 0 && realUb >= qtyST)) return; // hanya produk melebihi estimasi
+
+      const kodeProduk = String(r[4] ?? "").trim();
+      const kunci = kodeProduk || String(r[K.produk] ?? "").trim();
+      if (sudah.has(kunci)) return;
+      sudah.add(kunci);
+
+      namaPsr = psrNow || namaPsr;
+      kodeOutlet = kodeNow || kodeOutlet;
+      namaOutlet = outletNow || namaOutlet;
+
+      const realSales = angka(r[K.realSales]);
+      produk.push({
+        kode: kodeProduk,
+        nama: String(r[K.produk] ?? "").trim(),
+        qty: realUb,
+        harga: Math.round(realSales / realUb),
+        realSales: realSales
+      });
+    });
+
+    if (!produk.length) {
+      return { error: "Tidak ada produk yang melebihi estimasi untuk outlet ini." };
+    }
+
+    produk.sort((a, b) => b.qty - a.qty || b.realSales - a.realSales || a.nama.localeCompare(b.nama, "id"));
+    return { psr: namaPsr, kodeOutlet: kodeOutlet, namaOutlet: namaOutlet, produk: produk };
+  }
+
+  function buatHtml(data) {
+    const isi = data.produk.map((p, i) => `<tr>
+      <td class="c">${i + 1}</td>
+      <td></td>
+      <td>${esc(p.nama)}</td>
+      <td></td>
+      <td class="r">${fmt(p.harga)}</td>
+      <td class="c">${fmt(p.qty)}</td>
+      <td></td>
+    </tr>`).join("");
+
+    const kosong = Array.from({ length: 5 }, () => `<tr><td class="c">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join("");
+
+    return `<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Klaim Insentif SC ${PERIODE} - ${esc(data.namaOutlet)}</title>
+<style>
+  @page { size: A4 portrait; margin: 16mm 13mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; color: #111; margin: 0; }
+  .kop table { width: auto; border-collapse: collapse; }
+  .kop td { border: 0; padding: 2px 0; vertical-align: top; font-size: 10pt; }
+  .kop td.l { width: 95px; }
+  .kop td.v { font-weight: bold; }
+  .tabel { width: 100%; border-collapse: collapse; margin-top: 14px; table-layout: fixed; }
+  .tabel th, .tabel td { border: 1px solid #333; padding: 3px 4px; font-size: 9pt; vertical-align: top; word-wrap: break-word; }
+  .tabel th { background: #e8e8e8; text-align: center; font-weight: bold; }
+  .tabel td.c { text-align: center; }
+  .tabel td.r { text-align: right; }
+  .tabel tr { page-break-inside: avoid; }
+  .tabel thead { display: table-header-group; }
+  .ttd { margin-top: 40px; margin-left: 110px; }
+  .ttd .label { margin-bottom: 64px; }
+  .ttd .garis { width: 190px; border-top: 1px solid #111; }
+</style></head>
+<body>
+  <div class="kop"><table>
+    <tr><td class="l">Nama Apotek</td><td class="v">: ${esc(data.namaOutlet)}</td></tr>
+    <tr><td class="l">Kode PI</td><td class="v">: ${esc(data.kodeOutlet)}</td></tr>
+    <tr><td class="l">No. Laporan</td><td class="v">: ${esc(NO_LAPORAN)}</td></tr>
+    <tr><td class="l">Periode</td><td class="v">: ${LABEL_PERIODE}</td></tr>
+  </table></div>
+  <table class="tabel">
+    <thead><tr>
+      <th style="width:6%">No.</th>
+      <th style="width:14%">Tanggal Transaksi</th>
+      <th style="width:30%">Nama Produk</th>
+      <th style="width:10%">Satuan</th>
+      <th style="width:14%">Harga Jual (Rp)<br>per Satuan</th>
+      <th style="width:8%">Qty</th>
+      <th style="width:18%">Nama Kasir</th>
+    </tr></thead>
+    <tbody>${isi}${kosong}</tbody>
+  </table>
+  <div class="ttd">
+    <div class="label">Dibuat oleh,</div>
+    <div class="garis"></div>
+  </div>
+</body></html>`;
+  }
+
+  function unduhPdf() {
+    const data = ambil();
+    if (!data) return;
+    if (data.error) { alert(data.error); return; }
+
+    const w = window.open("", "_blank");
+    if (!w) { alert("Jendela cetak diblokir browser. Izinkan popup untuk halaman ini, lalu coba lagi."); return; }
+    w.document.open();
+    w.document.write(buatHtml(data));
+    w.document.close();
+    w.focus();
+    setTimeout(() => { try { w.print(); } catch (e) {} }, 500);
+  }
+
+  function unduhExcel() {
+    const data = ambil();
+    if (!data) return;
+    if (data.error) { alert(data.error); return; }
+
+    const aoa = [];
+    aoa.push([]);
+    aoa.push([]);
+    aoa.push(["Nama Apotek", ": " + data.namaOutlet]);
+    aoa.push(["Kode PI", ": " + data.kodeOutlet]);
+    aoa.push(["No. Laporan", ": " + NO_LAPORAN]);
+    aoa.push(["Periode", ": " + LABEL_PERIODE]);
+    aoa.push([]);
+    aoa.push(["No.", "Tanggal Transaksi", "Nama Produk", "Satuan", "Harga Jual (Rp) per Satuan", "Qty", "Nama Kasir"]);
+    data.produk.forEach((p, i) => aoa.push([i + 1, "", p.nama, "", p.harga, p.qty, ""]));
+    for (let i = 0; i < 5; i++) aoa.push([]);
+    aoa.push(["", "Dibuat oleh,", "", "", "", "", ""]);
+    aoa.push([]);
+    aoa.push([]);
+    aoa.push([]);
+    aoa.push(["", "____________________", "", "", "", "", ""]);
+
+    const nama = "Klaim_Insentif_SC_" + PERIODE + "_" + namaFile(data.psr) + "_" + namaFile(data.namaOutlet);
+
+    if (typeof XLSX === "undefined") {
+      const csv = aoa.map(row => row.map(v => {
+        const s = String(v ?? "");
+        return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      }).join(",")).join("\r\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = nama + ".csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      return;
+    }
+
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = [{ wch: 18 }, { wch: 34 }, { wch: 40 }, { wch: 10 }, { wch: 22 }, { wch: 8 }, { wch: 20 }];
+
+    const awal = 8;
+    for (let i = 0; i < data.produk.length; i++) {
+      const r = awal + i;
+      const selHarga = XLSX.utils.encode_cell({ r: r, c: 4 });
+      const selQty = XLSX.utils.encode_cell({ r: r, c: 5 });
+      if (ws[selHarga] && ws[selHarga].t === "n") ws[selHarga].z = "#,##0";
+      if (ws[selQty] && ws[selQty].t === "n") ws[selQty].z = "#,##0";
+    }
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Klaim");
+    XLSX.writeFile(wb, nama + ".xlsx");
+  }
+
+  function pasangTombol() {
+    const q = new URLSearchParams(location.search);
+    if (!q.get("outlet")) return;
+
+    const vd = document.getElementById("viewDetail");
+    if (!vd || vd.classList.contains("hidden") || vd.style.display === "none") return;
+    if (document.getElementById("klaimBar")) return;
+
+    let jangkar = document.getElementById("insTambahanDetail");
+    if (!jangkar) {
+      const ids = ["tQty", "tEstimasi", "tRealUb", "tRealSales"];
+      const els = ids.map(id => document.getElementById(id)).filter(Boolean);
+      if (els.length >= 2) {
+        let n = els[0];
+        while (n && !els.every(e => n.contains(e))) n = n.parentElement;
+        if (n && n !== vd) jangkar = n;
+      }
+    }
+    if (!jangkar || !jangkar.parentElement) return;
+
+    const bar = document.createElement("div");
+    bar.id = "klaimBar";
+    bar.className = "mt-3 flex flex-wrap items-center gap-2";
+    bar.innerHTML = `
+      <button id="btnKlaimPdf" type="button" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+        <i data-lucide="file-text" class="h-4 w-4 text-rose-500"></i> Download PDF
+      </button>
+      <button id="btnKlaimXls" type="button" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+        <i data-lucide="file-spreadsheet" class="h-4 w-4 text-emerald-600"></i> Download Excel
+      </button>`;
+    jangkar.insertAdjacentElement("afterend", bar);
+
+    bar.querySelector("#btnKlaimPdf").addEventListener("click", unduhPdf);
+    bar.querySelector("#btnKlaimXls").addEventListener("click", unduhExcel);
+
+    if (window.lucide && typeof lucide.createIcons === "function") lucide.createIcons();
+  }
+
+  window.addEventListener("sheet:update", pasangTombol);
+  document.addEventListener("DOMContentLoaded", pasangTombol);
+  window.addEventListener("load", pasangTombol);
+  setInterval(pasangTombol, 800);
+  pasangTombol();
+})();
+</script>
 </body>
 </html>
