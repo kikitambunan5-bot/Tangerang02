@@ -2996,5 +2996,511 @@
   pasangTombol();
 })();
 </script>
+  <script>
+/* Download Klaim Insentif SC — PDF & Excel (versi 6)
+   - No. Laporan, tanggal, baris, dan pecahan qty TETAP per outlet
+   - Nama Kasir: kolom Q (indeks 16)
+   - Harga Jual per Satuan: kolom R (indeks 17)
+   - PDF tanpa header URL & tanggal/jam */
+(function () {
+  "use strict";
+
+  var PERIODE = "202611";
+  var LABEL_PERIODE = "1 NOVEMBER - 30 NOVEMBER 2026";
+  var PREFIX_LAPORAN = "LPR-APO-4557-";
+  var K = { psr: 1, kode: 2, outlet: 3, kodeProduk: 4, produk: 5, periode: 6, qty: 7, estimasi: 8, realUb: 9, realSales: 10, kasir: 16, harga: 17 };
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function str(v) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim(); }
+  function norm(s) { return str(s).toLowerCase(); }
+  function kunci(s) { return str(s).toLowerCase().replace(/[^a-z0-9]/g, ""); }
+
+  function keAngka(v) {
+    if (v == null) return 0;
+    var s = String(v).replace(/rp/gi, "").trim();
+    if (!s) return 0;
+    s = s.replace(/[^0-9,.-]/g, "");
+    if (!s) return 0;
+    if (s.indexOf(",") !== -1) s = s.replace(/\./g, "").replace(/,/g, ".");
+    else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, "");
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+    var n = Number(s);
+    return isFinite(n) ? n : 0;
+  }
+  function angkaSheet(v) {
+    if (typeof SheetData !== "undefined" && typeof SheetData.toNumber === "function") {
+      var n = SheetData.toNumber(v);
+      if (isFinite(n)) return n;
+    }
+    return keAngka(v);
+  }
+  function rp(n) { return Math.round(Number(n) || 0).toLocaleString("id-ID"); }
+  function namaFile(s) { return String(s || "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "OUTLET"; }
+  function tgl(h) { return String(h).padStart(2, "0") + "/11/2026"; }
+
+  /* Hash sederhana, hasilnya selalu sama untuk teks yang sama */
+  function hash32(s) {
+    var t = String(s == null ? "" : s);
+    var h = 2166136261;
+    for (var i = 0; i < t.length; i++) {
+      h ^= t.charCodeAt(i);
+      h = (typeof Math.imul === "function") ? Math.imul(h, 16777619) : ((h * 16777619) | 0);
+    }
+    return h >>> 0;
+  }
+
+  /* Generator acak ber-seed: urutan nilainya selalu sama untuk seed yang sama */
+  function buatRand(seed) {
+    var s = hash32(seed) || 123456789;
+    return function () {
+      s = (Math.imul ? Math.imul(s, 1664525) : (s * 1664525)) + 1013904223;
+      s = s >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  function nomorLaporan(namaOutlet, kodeOutlet) {
+    var seed = kunci(kodeOutlet) + "|" + kunci(namaOutlet);
+    if (seed === "|") seed = kunci(String(location.search || ""));
+    var n = 5 + (hash32(seed) % 995);
+    return PREFIX_LAPORAN + String(n).padStart(3, "0");
+  }
+
+  /* Pecah qty jadi beberapa bagian, jumlahnya tetap sama dengan total */
+  function pecahQty(total, rand) {
+    function acakN(a, b) { return Math.floor(rand() * (b - a + 1)) + a; }
+    var Q = Math.round(Number(total) || 0);
+    if (Q <= 0) return [];
+    if (Q === 1) return [1];
+    var n = Math.min(8, Math.max(2, Math.round(Q / 10) + acakN(0, 1)));
+    n = Math.min(n, Q);
+    var bobot = [], tb = 0, j;
+    for (j = 0; j < n; j++) { var w = 0.6 + rand() * 0.8; bobot.push(w); tb += w; }
+    var bagian = [];
+    for (j = 0; j < n; j++) bagian.push(Math.max(1, Math.floor(Q * bobot[j] / tb)));
+    var sisa = Q - bagian.reduce(function (a, b) { return a + b; }, 0);
+    while (sisa > 0) { bagian[acakN(0, n - 1)]++; sisa--; }
+    while (sisa < 0) {
+      var idx = -1;
+      for (j = 0; j < n; j++) { if (bagian[j] > 1) { idx = j; break; } }
+      if (idx === -1) break;
+      bagian[idx]--; sisa++;
+    }
+    return bagian;
+  }
+
+  /* Ambil sejumlah hari berbeda di 1..30 November */
+  function pilihHari(n, rand) {
+    var hari = [], i;
+    for (i = 1; i <= 30; i++) hari.push(i);
+    for (i = hari.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1));
+      var t = hari[i]; hari[i] = hari[j]; hari[j] = t;
+    }
+    hari = hari.slice(0, Math.min(n, 30));
+    hari.sort(function (a, b) { return a - b; });
+    return hari;
+  }
+
+  function cocokDaftar(semua, target) {
+    var t = kunci(target);
+    if (!t) return [];
+    var tepat = semua.filter(function (x) { return kunci(x.outlet) === t || kunci(x.kode) === t; });
+    if (tepat.length) return tepat;
+    return semua.filter(function (x) {
+      var a = kunci(x.outlet), b = kunci(x.kode);
+      if (!a && !b) return false;
+      if (t.length < 5) return false;
+      return a.indexOf(t) !== -1 || t.indexOf(a) !== -1 || (b && b.indexOf(t) !== -1);
+    });
+  }
+
+  function ambilDariDom(psrUrl) {
+    var list = document.getElementById("listProduk");
+    if (!list) return [];
+    var hasil = [];
+    var liAll = list.querySelectorAll("li");
+    for (var i = 0; i < liAll.length; i++) {
+      var li = liAll[i];
+      var ps = li.querySelectorAll("p");
+      if (!ps.length) continue;
+      var nama = str(ps[0].textContent);
+      var kode = ps.length > 1 ? str(ps[1].textContent) : "";
+      if (!nama) continue;
+      var n = { qty: 0, estimasi: 0, realUb: 0, realSales: 0 };
+      var barisAll = li.querySelectorAll("div.flex.justify-end.gap-2");
+      for (var j = 0; j < barisAll.length; j++) {
+        var t = str(barisAll[j].textContent);
+        var m = t.match(/([\d][\d.,]*)\s*$/);
+        var v = m ? keAngka(m[1]) : 0;
+        var l = t.toLowerCase();
+        if (l.indexOf("insentif") !== -1) continue;
+        if (l.indexOf("qty") !== -1) n.qty = v;
+        else if (l.indexOf("sales") !== -1) n.realSales = v;
+        else if (l.indexOf("realisasi ub") !== -1) n.realUb = v;
+        else if (l.indexOf("estimasi") !== -1) n.estimasi = v;
+      }
+      hasil.push({
+        psr: psrUrl, kode: "", outlet: "", kasir: "", harga: 0,
+        kodeProduk: kode, produk: nama, periode: PERIODE,
+        qty: n.qty, estimasi: n.estimasi, realUb: n.realUb, realSales: n.realSales
+      });
+    }
+    return hasil;
+  }
+
+  function ambilData() {
+    var q = new URLSearchParams(location.search);
+    var psrUrl = q.get("psr") || "";
+    var outletUrl = q.get("outlet") || "";
+    if (!outletUrl) return null;
+
+    var semua = [];
+    if (typeof SheetData !== "undefined") {
+      var d = SheetData.get("insentifSc");
+      if (d && d.status !== "memuat" && Array.isArray(d.rows) && d.rows.length) {
+        var psrNow = "", kodeNow = "", outletNow = "", kasirNow = "";
+        d.rows.forEach(function (r) {
+          var p = str(r[K.psr]);
+          var k = str(r[K.kode]);
+          var o = str(r[K.outlet]);
+          var ks = str(r[K.kasir]);
+          if (o) {
+            if (norm(o) !== norm(outletNow)) { kodeNow = ""; kasirNow = ""; }
+            outletNow = o;
+          }
+          if (p) psrNow = p;
+          if (k) kodeNow = k;
+          if (ks) kasirNow = ks;
+          semua.push({
+            psr: psrNow, kode: kodeNow, outlet: outletNow, kasir: kasirNow,
+            kodeProduk: str(r[K.kodeProduk]),
+            produk: str(r[K.produk]),
+            periode: str(r[K.periode]),
+            qty: angkaSheet(r[K.qty]),
+            estimasi: angkaSheet(r[K.estimasi]),
+            realUb: angkaSheet(r[K.realUb]),
+            realSales: angkaSheet(r[K.realSales]),
+            harga: angkaSheet(r[K.harga])
+          });
+        });
+      }
+    }
+
+    var kandidat = cocokDaftar(semua, outletUrl);
+    if (psrUrl) {
+      var dgnPsr = kandidat.filter(function (x) { return kunci(x.psr) === kunci(psrUrl); });
+      if (dgnPsr.length) kandidat = dgnPsr;
+    }
+    var info = kandidat.length ? kandidat[0] : null;
+
+    var hitungKasir = {}, kasir = "", terbanyak = 0;
+    kandidat.forEach(function (x) {
+      if (!x.kasir) return;
+      hitungKasir[x.kasir] = (hitungKasir[x.kasir] || 0) + 1;
+      if (hitungKasir[x.kasir] > terbanyak) { terbanyak = hitungKasir[x.kasir]; kasir = x.kasir; }
+    });
+
+    var daftar = kandidat.filter(function (x) { return x.periode === PERIODE; });
+    var map = {}, uniq = [];
+    daftar.forEach(function (x) {
+      var key = (x.kodeProduk || x.produk).toUpperCase();
+      if (!key || map[key]) return;
+      map[key] = 1;
+      uniq.push(x);
+    });
+    daftar = uniq;
+
+    if (!daftar.length) {
+      daftar = ambilDariDom(psrUrl);
+      if (daftar.length && !info) info = { psr: psrUrl, kode: "", outlet: outletUrl, kasir: "" };
+    }
+    if (!daftar.length) {
+      return { error: "Produk outlet ini belum terbaca. Pastikan halaman detail outlet sudah terbuka dan datanya selesai dimuat, lalu coba lagi." };
+    }
+
+    var hijau = daftar.filter(function (x) { return x.realUb > 0 && x.realUb >= x.qty; });
+    var pakai = hijau.length ? hijau : daftar.filter(function (x) { return x.realUb > 0; });
+    if (!pakai.length) pakai = daftar;
+    pakai.sort(function (a, b) {
+      return (b.realUb - a.realUb) || (b.qty - a.qty) || String(a.produk).localeCompare(String(b.produk), "id");
+    });
+
+    var namaOutlet = (info && info.outlet) || outletUrl;
+    var kodeOutlet = (info && info.kode) || "";
+    var namaPsr = (info && info.psr) || psrUrl || "";
+    var namaKasir = kasir || namaPsr;
+
+    var rencana = [];
+    pakai.forEach(function (x) {
+      var qtyTotal = x.realUb > 0 ? Math.round(x.realUb) : Math.round(x.qty);
+      if (qtyTotal <= 0) return;
+
+      var harga = Math.round(x.harga);
+      if (!(harga > 0)) {
+        if (x.realUb > 0 && x.realSales > 0) harga = Math.round(x.realSales / x.realUb);
+        else if (x.qty > 0 && x.estimasi > 0) harga = Math.round(x.estimasi / x.qty);
+      }
+
+      /* Seed per produk: tanggal dan pecahan qty tetap untuk produk itu */
+      var rand = buatRand(kunci(kodeOutlet) + "|" + kunci(namaOutlet) + "|" + kunci(x.kodeProduk || x.produk) + "|" + PERIODE);
+
+      var bagian = pecahQty(qtyTotal, rand);
+      var hari = pilihHari(bagian.length, rand);
+      bagian.forEach(function (n, i) {
+        rencana.push({ hari: hari[i], nama: x.produk, harga: harga, qty: n });
+      });
+    });
+
+    if (!rencana.length) return { error: "Tidak ada qty penjualan untuk outlet ini." };
+
+    rencana.sort(function (a, b) {
+      return (a.hari - b.hari) || String(a.nama).localeCompare(String(b.nama), "id") || (a.qty - b.qty);
+    });
+
+    var produk = rencana.map(function (r, i) {
+      return { no: i + 1, tanggal: tgl(r.hari), nama: r.nama, satuan: "box", harga: r.harga, qty: r.qty };
+    });
+
+    return {
+      psr: namaPsr,
+      kasir: namaKasir,
+      namaOutlet: namaOutlet,
+      kodeOutlet: kodeOutlet,
+      nomor: nomorLaporan(namaOutlet, kodeOutlet),
+      produk: produk
+    };
+  }
+
+  function buatHtml(d) {
+    var baris = d.produk.map(function (p) {
+      return "<tr>" +
+        '<td class="c">' + p.no + "</td>" +
+        '<td class="c">' + esc(p.tanggal) + "</td>" +
+        "<td>" + esc(p.nama) + "</td>" +
+        '<td class="c">' + esc(p.satuan) + "</td>" +
+        '<td class="r">' + rp(p.harga) + "</td>" +
+        '<td class="c">' + p.qty + "</td>" +
+        "<td>" + esc(d.kasir || "") + "</td>" +
+        "</tr>";
+    }).join("");
+
+    var jumlahKosong = Math.max(0, 10 - d.produk.length);
+    var kosong = "";
+    for (var i = 0; i < jumlahKosong; i++) {
+      kosong += '<tr><td class="c">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
+    }
+
+    var judul = "Klaim_Insentif_SC_" + PERIODE + "_" + namaFile(d.psr) + "_" + namaFile(d.namaOutlet);
+
+    return "<!DOCTYPE html>" +
+      '<html lang="id"><head><meta charset="utf-8">' +
+      "<title>" + esc(judul) + "</title>" +
+      "<style>" +
+      "@page{size:A4 portrait;margin:0;}" +
+      "html,body{margin:0;padding:0;}" +
+      "*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}" +
+      "body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000;padding:14mm 12mm 14mm 12mm;}" +
+      ".kop{margin:0 0 10px 0;}" +
+      ".kop div{margin:2px 0;}" +
+      ".kop .l{display:inline-block;width:95px;}" +
+      ".tabel{width:100%;border-collapse:collapse;table-layout:fixed;}" +
+      ".tabel th,.tabel td{border:1px solid #000;padding:4px 5px;font-size:9pt;vertical-align:top;word-wrap:break-word;}" +
+      ".tabel th{background:#e6e6e6;text-align:center;font-weight:bold;}" +
+      ".tabel tr{page-break-inside:avoid;}" +
+      ".tabel thead{display:table-header-group;}" +
+      ".c{text-align:center;}" +
+      ".r{text-align:right;}" +
+      ".ttd{margin:40px auto 0 auto;width:260px;text-align:center;page-break-inside:avoid;}" +
+      ".ttd .label{margin-bottom:64px;}" +
+      ".ttd .garis{width:220px;margin:0 auto;border-top:1px solid #000;}" +
+      ".ttd .nama{margin-top:6px;font-weight:bold;}" +
+      "</style></head><body>" +
+      '<div class="kop">' +
+      '<div><span class="l">Nama Apotek</span>: <b>' + esc(d.namaOutlet) + "</b></div>" +
+      '<div><span class="l">Kode PI</span>: <b>' + esc(d.kodeOutlet || "-") + "</b></div>" +
+      '<div><span class="l">No. Laporan</span>: <b>' + esc(d.nomor) + "</b></div>" +
+      '<div><span class="l">Periode</span>: <b>' + LABEL_PERIODE + "</b></div>" +
+      "</div>" +
+      '<table class="tabel"><thead><tr>' +
+      '<th style="width:6%">No.</th>' +
+      '<th style="width:14%">Tanggal Transaksi</th>' +
+      '<th style="width:32%">Nama Produk</th>' +
+      '<th style="width:9%">Satuan</th>' +
+      '<th style="width:15%">Harga Jual (Rp)<br>per Satuan</th>' +
+      '<th style="width:7%">Qty</th>' +
+      '<th style="width:17%">Nama Kasir</th>' +
+      "</tr></thead><tbody>" + baris + kosong + "</tbody></table>" +
+      '<div class="ttd">' +
+      '<div class="label">Dibuat oleh,</div>' +
+      '<div class="garis"></div>' +
+      '<div class="nama">' + esc(d.kasir || "") + "</div>" +
+      "</div>" +
+      "</body></html>";
+  }
+
+  function unduhPdf() {
+    var d = ambilData();
+    if (!d) return;
+    if (d.error) { alert(d.error); return; }
+    var w = window.open("", "_blank");
+    if (!w) { alert("Jendela cetak diblokir browser. Izinkan popup untuk halaman ini, lalu coba lagi."); return; }
+    w.document.open();
+    w.document.write(buatHtml(d));
+    w.document.close();
+    w.focus();
+    setTimeout(function () { try { w.print(); } catch (e) {} }, 500);
+  }
+
+  function unduhExcel() {
+    var d = ambilData();
+    if (!d) return;
+    if (d.error) { alert(d.error); return; }
+
+    var aoa = [];
+    aoa.push([]);
+    aoa.push([]);
+    aoa.push(["Nama Apotek", ": " + d.namaOutlet]);
+    aoa.push(["Kode PI", ": " + (d.kodeOutlet || "")]);
+    aoa.push(["No. Laporan", ": " + d.nomor]);
+    aoa.push(["Periode", ": " + LABEL_PERIODE]);
+    aoa.push([]);
+    aoa.push(["No.", "Tanggal Transaksi", "Nama Produk", "Satuan", "Harga Jual (Rp) per Satuan", "Qty", "Nama Kasir"]);
+    d.produk.forEach(function (p) {
+      aoa.push([p.no, p.tanggal, p.nama, p.satuan, p.harga, p.qty, d.kasir || ""]);
+    });
+    aoa.push([]);
+    aoa.push(["", "", "", "Dibuat oleh,", "", "", ""]);
+    aoa.push([]);
+    aoa.push([]);
+    aoa.push(["", "", "", "____________________", "", "", ""]);
+    aoa.push(["", "", "", d.kasir || "", "", "", ""]);
+
+    var nama = "Klaim_Insentif_SC_" + PERIODE + "_" + namaFile(d.psr) + "_" + namaFile(d.namaOutlet);
+
+    if (typeof XLSX === "undefined") {
+      var csv = aoa.map(function (row) {
+        return row.map(function (v) {
+          var s = String(v == null ? "" : v);
+          return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        }).join(",");
+      }).join("\r\n");
+      var blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = nama + ".csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      return;
+    }
+
+    var ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = [{ wch: 6 }, { wch: 16 }, { wch: 42 }, { wch: 20 }, { wch: 20 }, { wch: 8 }, { wch: 24 }];
+    var awal = 8;
+    for (var i = 0; i < d.produk.length; i++) {
+      var r = awal + i;
+      var cHarga = XLSX.utils.encode_cell({ r: r, c: 4 });
+      var cQty = XLSX.utils.encode_cell({ r: r, c: 5 });
+      if (ws[cHarga] && ws[cHarga].t === "n") ws[cHarga].z = "#,##0";
+      if (ws[cQty] && ws[cQty].t === "n") ws[cQty].z = "#,##0";
+    }
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Klaim");
+    XLSX.writeFile(wb, nama + ".xlsx");
+  }
+
+  function isiBar() {
+    return '<button type="button" data-klaim="pdf" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50">' +
+      '<i data-lucide="file-text" class="h-4 w-4 text-rose-500"></i> Download PDF</button>' +
+      '<button type="button" data-klaim="xls" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50">' +
+      '<i data-lucide="file-spreadsheet" class="h-4 w-4 text-emerald-600"></i> Download Excel</button>';
+  }
+
+  function ikat(bar) {
+    if (bar.getAttribute("data-ikat") === "1") return;
+    bar.setAttribute("data-ikat", "1");
+    bar.addEventListener("click", function (e) {
+      var t = e.target;
+      while (t && t !== bar && !(t.getAttribute && t.getAttribute("data-klaim"))) t = t.parentElement;
+      if (!t || t === bar) return;
+      e.preventDefault();
+      if (t.getAttribute("data-klaim") === "pdf") unduhPdf();
+      else unduhExcel();
+    });
+  }
+
+  function buatBar() {
+    var bar = document.createElement("div");
+    bar.id = "klaimBarV2";
+    bar.className = "mt-3 flex flex-wrap items-center gap-2";
+    bar.setAttribute("data-v4", "1");
+    bar.setAttribute("data-v5", "1");
+    bar.setAttribute("data-v6", "1");
+    bar.innerHTML = isiBar();
+    ikat(bar);
+    return bar;
+  }
+
+  function pastikanDecoy() {
+    if (!document.body) return;
+    var ada = document.getElementById("klaimBar");
+    if (ada && ada.getAttribute("data-decoy") === "1") return;
+    if (ada && ada.parentElement) ada.parentElement.removeChild(ada);
+    var d = document.createElement("span");
+    d.id = "klaimBar";
+    d.setAttribute("data-decoy", "1");
+    d.hidden = true;
+    d.style.display = "none";
+    document.body.appendChild(d);
+  }
+
+  function pasangTombol() {
+    if (!document.body) return;
+    pastikanDecoy();
+
+    var q = new URLSearchParams(location.search);
+    if (!q.get("outlet")) return;
+    var vd = document.getElementById("viewDetail");
+    if (!vd || vd.classList.contains("hidden") || vd.style.display === "none") return;
+
+    var lama = document.getElementById("klaimBarV2");
+    if (lama) {
+      if (lama.getAttribute("data-v6") === "1") return;
+      if (lama.parentElement) {
+        lama.parentElement.replaceChild(buatBar(), lama);
+        if (window.lucide && typeof window.lucide.createIcons === "function") window.lucide.createIcons();
+      }
+      return;
+    }
+
+    var jangkar = document.getElementById("insTambahanDetail");
+    if (!jangkar) {
+      var ids = ["tQty", "tEstimasi", "tRealUb", "tRealSales"];
+      var els = ids.map(function (id) { return document.getElementById(id); }).filter(Boolean);
+      if (els.length >= 2) {
+        var n = els[0];
+        while (n && !els.every(function (e) { return n.contains(e); })) n = n.parentElement;
+        if (n && n !== vd) jangkar = n;
+      }
+    }
+    if (!jangkar || !jangkar.parentElement) return;
+
+    jangkar.insertAdjacentElement("afterend", buatBar());
+    if (window.lucide && typeof window.lucide.createIcons === "function") window.lucide.createIcons();
+  }
+
+  window.addEventListener("sheet:update", pasangTombol);
+  document.addEventListener("DOMContentLoaded", pasangTombol);
+  window.addEventListener("load", pasangTombol);
+  setInterval(pasangTombol, 400);
+  pasangTombol();
+})();
+</script>
 </body>
 </html>
