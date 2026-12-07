@@ -3,710 +3,159 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Detail PSR · Tim Tangerang</title>
+  <title>Data Tim Sales · Tangerang</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    body { font-family: "Plus Jakarta Sans", sans-serif; }
-  </style>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>body { font-family: 'Plus Jakarta Sans', sans-serif; }</style>
 </head>
-<body class="min-h-screen bg-gradient-to-b from-indigo-50 via-slate-50 to-emerald-50 text-slate-800">
-  <header class="mx-auto w-full max-w-xl px-5 pb-4 pt-6">
-    <div class="flex items-center justify-between gap-3">
-      <a href="data-tim-sales.html" class="text-sm font-semibold text-indigo-600">
-        ‹ Data Tim Sales
-      </a>
-      <a href="index.html" class="text-xs font-semibold text-slate-500">
-        Dashboard
-      </a>
-    </div>
-    <p class="mt-5 text-xs font-bold uppercase tracking-wide text-indigo-600">
-      Detail Tim Sales
-    </p>
-    <h1 id="namaPsr" class="mt-1 break-words text-2xl font-extrabold text-slate-900">
-      Memuat PSR...
-    </h1>
+<body class="min-h-screen bg-gradient-to-b from-indigo-50 via-slate-50 to-emerald-50 pb-10 text-slate-800">
+  <header class="mx-auto w-full max-w-xl px-5 pt-6 pb-4">
+    <a href="index.html" class="inline-flex items-center gap-1 text-sm font-semibold text-indigo-600">
+      <span class="text-lg leading-none">‹</span> Kembali
+    </a>
+    <h1 class="mt-3 text-2xl font-extrabold text-slate-900">Data Tim Sales</h1>
     <p class="mt-1 text-sm text-slate-500">Tim Tangerang · Rizky Daniel</p>
   </header>
-  <main class="mx-auto w-full max-w-xl space-y-4 px-4 pb-10">
-    <div id="pesanNama" class="hidden rounded-2xl bg-rose-50 p-4 text-sm text-rose-700"></div>
-    <!-- TARGET DAN SALES NOVEMBER -->
+  <main class="mx-auto w-full max-w-xl px-4">
     <section class="rounded-3xl bg-white p-5 shadow-sm">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Target &amp; Sales
-        </p>
-        <h2 class="mt-1 text-lg font-extrabold text-slate-900">
-          November 2026
-        </h2>
-      </div>
-      <div class="mt-4 grid grid-cols-2 gap-3">
-        <div class="rounded-2xl bg-slate-50 p-3">
-          <p class="text-[11px] font-semibold text-slate-500">Target Retail</p>
-          <p id="targetRetail" class="mt-1 break-words text-sm font-extrabold text-slate-900">-</p>
-        </div>
-        <div class="rounded-2xl bg-slate-50 p-3">
-          <p class="text-[11px] font-semibold text-slate-500">Sales Retail</p>
-          <p id="salesRetail" class="mt-1 break-words text-sm font-extrabold text-slate-900">-</p>
-        </div>
-        <div class="rounded-2xl bg-slate-50 p-3">
-          <p class="text-[11px] font-semibold text-slate-500">Target Grosir</p>
-          <p id="targetGrosir" class="mt-1 break-words text-sm font-extrabold text-slate-900">-</p>
-        </div>
-        <div class="rounded-2xl bg-slate-50 p-3">
-          <p class="text-[11px] font-semibold text-slate-500">Sales Grosir</p>
-          <p id="salesGrosir" class="mt-1 break-words text-sm font-extrabold text-slate-900">-</p>
-        </div>
-      </div>
-      <div class="mt-3 rounded-2xl bg-indigo-50 p-4">
-        <div class="flex items-start justify-between gap-3">
-          <span class="text-xs font-semibold text-slate-600">Total Target</span>
-          <strong id="totalTarget" class="break-words text-right text-xs text-slate-900">-</strong>
-        </div>
-        <div class="mt-2 flex items-start justify-between gap-3">
-          <span class="text-xs font-semibold text-slate-600">Total Sales</span>
-          <strong id="totalSales" class="break-words text-right text-xs text-slate-900">-</strong>
-        </div>
-        <div class="mt-2 flex items-start justify-between gap-3 border-t border-indigo-100 pt-2">
-          <span class="text-xs font-semibold text-slate-600">Pencapaian</span>
-          <strong id="totalPersen" class="text-sm text-indigo-700">-</strong>
-        </div>
-      </div>
-    </section>
-    <!-- GRAFIK BULANAN PER PSR -->
-    <section class="rounded-3xl bg-white p-5 shadow-sm">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Total Sales per Bulan
-        </p>
-        <h2 id="bulanTerpilih" class="mt-1 text-lg font-extrabold text-slate-900">
-          November 2026
-        </h2>
-      </div>
-      <p id="salesTerpilih" class="mt-2 break-words text-2xl font-extrabold text-indigo-700">
-        -
-      </p>
-      <div class="mt-5 flex items-center gap-2">
-        <button id="bulanPrev" type="button" aria-label="Lihat bulan sebelumnya"
-          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xl text-slate-600 disabled:opacity-30">
-          ‹
-        </button>
-        <div id="bulanStrip" class="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1"></div>
-        <button id="bulanNext" type="button" aria-label="Lihat bulan berikutnya"
-          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xl text-slate-600 disabled:opacity-30">
-          ›
-        </button>
-      </div>
-      <div id="barWrap" class="mt-5 grid h-32 grid-cols-6 items-end gap-2"></div>
-      <div id="barLabels" class="mt-2 grid grid-cols-6 gap-2 text-center text-[10px] text-slate-500"></div>
-    </section>
-        <!-- DAFTAR OUTLET PER PSR -->
-    <section class="rounded-3xl bg-white p-5 shadow-sm">
-      <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center justify-between gap-3">
         <div>
-          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Daftar Outlet
-          </p>
-          <h2 class="mt-1 text-lg font-extrabold text-slate-900">
-            November 2026
-          </h2>
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Daftar PSR</p>
+          <p id="jumlahPsr" class="mt-1 text-2xl font-extrabold text-slate-900">-</p>
         </div>
-        <span id="jumlahOutlet" class="rounded-full bg-indigo-50 px-3 py-1 text-[11px] font-semibold text-indigo-600">-</span>
+        <span id="statusBadge" class="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-600">Memuat</span>
       </div>
-      <div class="mt-4 flex items-start justify-between gap-3 rounded-2xl bg-indigo-50 p-4">
-        <span class="text-xs font-semibold text-slate-600">Total Sales Outlet</span>
-        <strong id="totalOutlet" class="break-words text-right text-sm text-indigo-700">-</strong>
-      </div>
-      <p id="pesanOutlet" class="mt-4 hidden text-sm text-slate-500"></p>
-      <ol id="listOutlet" class="mt-3 divide-y divide-slate-100"></ol>
+      <input id="cariPsr" type="search" placeholder="Cari nama PSR..."
+             class="mt-4 w-full rounded-2xl bg-slate-100 px-4 py-2.5 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-indigo-200">
+      <p id="listKosong" class="mt-4 hidden text-sm text-slate-500"></p>
+      <ol id="listPsr" class="mt-2 divide-y divide-slate-100"></ol>
     </section>
+    <p id="sumberInfo" class="mt-3 text-center text-[11px] text-slate-500"></p>
   </main>
-  <!-- POPUP NOVEMBER -->
-  <div id="popupNov"
-    class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/50 p-4"
-    role="dialog" aria-modal="true" aria-labelledby="judulPopup">
-    <div class="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            Detail Sales
-          </p>
-          <h2 id="judulPopup" class="mt-1 text-lg font-extrabold text-slate-900">
-            November 2026
-          </h2>
-          <p id="namaPopup" class="mt-1 break-words text-sm text-slate-500"></p>
-        </div>
-        <button id="tutupPopup" type="button" aria-label="Tutup detail"
-          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xl text-slate-600">
-          &times;
-        </button>
-      </div>
-      <div id="popupIsi" class="mt-5 space-y-3"></div>
-    </div>
-  </div>
   <script src="sheet.js"></script>
+  <script src="nav.js"></script>
   <script>
   (function () {
-    "use strict";
-    const BULAN = Array.from(
-      { length: 11 },
-      (_, i) => "2026" + String(i + 1).padStart(2, "0")
-    );
-    const NAMA_BULAN = [
-      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-      "Juli", "Agustus", "September", "Oktober", "November"
-    ];
-    const NAMA_SINGKAT = [
-      "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
-      "Jul", "Agu", "Sep", "Okt", "Nov"
-    ];
-    const BULAN_NOVEMBER = "202611";
-    const JUMLAH_BALOK = 6;
+    const SUMBER_PSR = "resumeGt";
+    const BADGE = {
+      memuat: ["Memuat", "bg-slate-100 text-slate-600"],
+      ok: ["Terbaru", "bg-emerald-50 text-emerald-600"],
+      cache: ["Dari cache", "bg-amber-50 text-amber-700"],
+      error: ["Gagal", "bg-rose-50 text-rose-600"],
+      kosong: ["Belum disambung", "bg-slate-100 text-slate-600"]
+    };
+    const PESAN_STATUS = {
+      memuat: "Memuat daftar PSR...",
+      error: "Gagal mengambil data. Periksa link CSV di sheet.js.",
+      kosong: "Sumber belum disambungkan di sheet.js."
+    };
+    let semuaPsr = [];
     const $ = id => document.getElementById(id);
-    const psr = (new URLSearchParams(window.location.search).get("psr") || "").trim();
-    let hasilUtama = null;      // { "202601": angka, ... } dari sheet utama
-    let hasilNovember = null;   // { targetRetail, targetGrosir, salesRetail, salesGrosir } dari tabBaru
-    let bulanDipilih = null;
-    let awalGrafik = BULAN.length - JUMLAH_BALOK;
-    if (!psr) {
-      $("namaPsr").textContent = "PSR belum dipilih";
-      $("pesanNama").textContent = "Buka halaman Data Tim Sales, lalu klik salah satu nama PSR.";
-      $("pesanNama").classList.remove("hidden");
-      return;
+    // cari kolom nama PSR di header (toleran terhadap huruf besar/kecil)
+    function cariKolomPsr(header) {
+      const persis = header.find(h => String(h).trim().toUpperCase() === "NAMA PSR");
+      if (persis) return persis;
+      return header.find(h => /psr/i.test(String(h))) || null;
     }
-    $("namaPsr").textContent = psr;
-    $("namaPopup").textContent = psr;
-    document.title = psr + " · Data Tim Sales";
-    // Samakan huruf besar/kecil dan spasi saat mencocokkan nama antar-sheet.
-    function normal(v) {
-      return String(v == null ? "" : v)
-        .replace(/\uFEFF/g, "")
-        .normalize("NFKC")
-        .replace(/\s+/g, " ")
-        .trim()
-        .toLocaleUpperCase("id-ID");
-    }
-    const kunciPsr = normal(psr);
-    function kolom(d, nama) {
-      return (d.header || []).find(h => normal(h) === normal(nama)) || null;
-    }
-    // Mendukung 470,040,135 maupun 470.040.135.
-    function angkaUang(v) {
-      if (typeof v === "number") return Number.isFinite(v) ? v : 0;
-      const mentah = String(v == null ? "" : v).trim();
-      if (!mentah) return 0;
-      const negatifKurung = /^\(.*\)$/.test(mentah);
-      let s = mentah.replace(/[^0-9.,-]/g, "");
-      const titik = (s.match(/\./g) || []).length;
-      const koma = (s.match(/,/g) || []).length;
-      if (titik && koma) {
-        if (s.lastIndexOf(",") > s.lastIndexOf(".")) {
-          s = s.replace(/\./g, "").replace(",", ".");
-        } else {
-          s = s.replace(/,/g, "");
-        }
-      } else if (titik + koma > 1) {
-        s = s.replace(/[.,]/g, "");
-      } else if (titik + koma === 1) {
-        const belakang = s.split(/[.,]/)[1] || "";
-        s = belakang.length === 3
-          ? s.replace(/[.,]/g, "")
-          : s.replace(",", ".");
-      }
-      const n = Number(s);
-      if (!Number.isFinite(n)) return 0;
-      return negatifKurung ? -n : n;
-    }
-    function rupiah(n) {
-      return "Rp " + Number(n || 0).toLocaleString("id-ID", {
-        maximumFractionDigits: 2
-      });
-    }
-    function persen(target, sales) {
-      if (target <= 0) return "—";
-      return (sales / target * 100).toLocaleString("id-ID", {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1
-      }) + "%";
-    }
-    function labelBulan(kode) {
-      return NAMA_BULAN[Number(kode.slice(4)) - 1] + " 2026";
-    }
-    function labelSingkat(kode) {
-      return NAMA_SINGKAT[Number(kode.slice(4)) - 1] + " 26";
-    }
-    function barisTotal(teks) {
-      return /^(TOTAL|JUMLAH|GRAND TOTAL)(\s|$)/i.test(normal(teks));
-    }
-    // Sheet utama: jumlahkan kolom bulan (202601 s/d 202610) pada outlet milik PSR ini.
-    // November tidak diambil dari sini.
-    function olahUtama(d) {
-      const wajib = ["NAMA PSR", "NAMA OUTLET", ...BULAN];
-      const c = {};
-      wajib.forEach(nama => { c[nama] = kolom(d, nama); });
-      if (wajib.some(nama => !c[nama])) return null;
-      const nilai = Object.fromEntries(BULAN.map(k => [k, 0]));
-      let pemilikTerakhir = "";
-      let jumlahOutlet = 0;
+    // mengembalikan null jika kolom PSR tidak ditemukan
+    function ambilNamaPsr(d) {
+      const kolom = cariKolomPsr(d.header || []);
+      if (!kolom) return null;
+      const hasil = [];
       (d.objects || []).forEach(r => {
-        const namaBaris = normal(r[c["NAMA PSR"]]);
-        const outlet = String(r[c["NAMA OUTLET"]] == null ? "" : r[c["NAMA OUTLET"]]).trim();
-        const adaDataBulan = BULAN.some(k => {
-          const v = r[c[k]];
-          return v != null && String(v).trim() !== "";
-        });
-        if (namaBaris && barisTotal(namaBaris)) {
-          pemilikTerakhir = "";
-          return;
-        }
-        if (namaBaris) pemilikTerakhir = namaBaris;
-        // Baris total/subtotal tanpa outlet jangan ikut dijumlahkan.
-        if (!outlet) {
-          if (!namaBaris && adaDataBulan) pemilikTerakhir = "";
-          return;
-        }
-        if (barisTotal(outlet)) return;
-        if (pemilikTerakhir !== kunciPsr || !adaDataBulan) return;
-        jumlahOutlet++;
-        BULAN.forEach(k => {
-          nilai[k] += angkaUang(r[c[k]]);
-        });
-      });
-      return jumlahOutlet ? nilai : null;
-    }
-    // Sheet tabBaru: target dan sales November milik PSR ini.
-    function olahNovember(d) {
-      const wajib = ["NAMA PSR", "TARGET RETAIL", "TARGET GROSIR", "SALES RETAIL", "SALES GROSIR"];
-      const c = {};
-      wajib.forEach(nama => { c[nama] = kolom(d, nama); });
-      if (wajib.some(nama => !c[nama])) return null;
-      const baris = (d.objects || []).filter(
-        r => normal(r[c["NAMA PSR"]]) === kunciPsr
-      );
-      if (!baris.length) return null;
-      const hasil = {
-        targetRetail: 0,
-        targetGrosir: 0,
-        salesRetail: 0,
-        salesGrosir: 0
-      };
-      baris.forEach(r => {
-        hasil.targetRetail += angkaUang(r[c["TARGET RETAIL"]]);
-        hasil.targetGrosir += angkaUang(r[c["TARGET GROSIR"]]);
-        hasil.salesRetail += angkaUang(r[c["SALES RETAIL"]]);
-        hasil.salesGrosir += angkaUang(r[c["SALES GROSIR"]]);
+        const nama = String(r[kolom] == null ? "" : r[kolom]).trim();
+        if (!nama || /^(total|jumlah)/i.test(nama)) return;
+        if (!hasil.includes(nama)) hasil.push(nama);
       });
       return hasil;
     }
-    // November memakai tabBaru (Retail + Grosir), bulan lain memakai utama.
-    function nilaiBulan(kode) {
-      if (kode === BULAN_NOVEMBER) {
-        return hasilNovember
-          ? hasilNovember.salesRetail + hasilNovember.salesGrosir
-          : 0;
-      }
-      return hasilUtama ? (hasilUtama[kode] || 0) : 0;
+    function tampilBadge(status) {
+      const b = BADGE[status] || BADGE.memuat;
+      const el = $("statusBadge");
+      el.textContent = b[0];
+      el.className = "rounded-full px-3 py-1 text-[11px] font-semibold " + b[1];
     }
-    function adaData() {
-      return !!hasilUtama || !!hasilNovember;
+    function tampilPesan(teks) {
+      const p = $("listKosong");
+      p.textContent = teks;
+      p.classList.remove("hidden");
     }
-    function isi(id, teks) {
-      const el = $(id);
-      if (el) el.textContent = teks;
+    function sembunyikanPesan() {
+      $("listKosong").classList.add("hidden");
     }
-    function tampilRingkasanNovember() {
-      const v = hasilNovember;
-      isi("targetRetail", v ? rupiah(v.targetRetail) : "-");
-      isi("salesRetail", v ? rupiah(v.salesRetail) : "-");
-      isi("targetGrosir", v ? rupiah(v.targetGrosir) : "-");
-      isi("salesGrosir", v ? rupiah(v.salesGrosir) : "-");
-      isi("totalTarget", v ? rupiah(v.targetRetail + v.targetGrosir) : "-");
-      isi("totalSales", v ? rupiah(v.salesRetail + v.salesGrosir) : "-");
-      isi("totalPersen", v
-        ? persen(v.targetRetail + v.targetGrosir, v.salesRetail + v.salesGrosir)
-        : "-"
-      );
-    }
-    function bulanAktif() {
-      if (bulanDipilih) return bulanDipilih;
-      for (let i = BULAN.length - 1; i >= 0; i--) {
-        if (nilaiBulan(BULAN[i]) > 0) return BULAN[i];
-      }
-      return BULAN_NOVEMBER;
-    }
-    function batas(n) {
-      return Math.min(Math.max(n, 0), BULAN.length - JUMLAH_BALOK);
-    }
-    function gambarGrafik() {
-      const kodeAktif = bulanAktif();
-      const ada = adaData();
-      isi("bulanTerpilih", labelBulan(kodeAktif));
-      isi("salesTerpilih", ada ? rupiah(nilaiBulan(kodeAktif)) : "-");
-      const strip = $("bulanStrip");
-      const posisiScroll = strip.scrollLeft;
-      strip.replaceChildren();
-      BULAN.forEach(kode => {
-        const aktif = kode === kodeAktif;
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.textContent = labelSingkat(kode);
-        chip.setAttribute("aria-pressed", String(aktif));
-        chip.className =
-          "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition " +
-          (aktif
-            ? "bg-indigo-600 text-white"
-            : "bg-slate-100 text-slate-600 hover:bg-indigo-50");
-        chip.addEventListener("click", () => pilihBulan(kode));
-        strip.appendChild(chip);
-      });
-      strip.scrollLeft = posisiScroll;
-      const tampil = BULAN.slice(awalGrafik, awalGrafik + JUMLAH_BALOK);
-      const terbesar = Math.max(1, ...tampil.map(nilaiBulan));
-      const wrap = $("barWrap");
-      const labels = $("barLabels");
-      wrap.replaceChildren();
-      labels.replaceChildren();
-      tampil.forEach(kode => {
-        const n = nilaiBulan(kode);
-        const tinggi = n > 0 ? Math.max(6, Math.round(n / terbesar * 100)) : 2;
-        const teksNilai = ada ? rupiah(n) : "data belum tersedia";
-        const tombol = document.createElement("button");
-        tombol.type = "button";
-        tombol.className = "flex h-full min-w-0 flex-col items-center justify-end";
-        tombol.title = labelBulan(kode) + ": " + teksNilai;
-        tombol.setAttribute("aria-label", "Pilih " + labelBulan(kode) + ", " + teksNilai);
-        const balok = document.createElement("span");
-        balok.className =
-          "w-full max-w-[30px] rounded-t-lg transition-all duration-300 " +
-          (kode === kodeAktif ? "bg-indigo-600" : "bg-indigo-200");
-        balok.style.height = n > 0 ? tinggi + "%" : "2px";
-        tombol.appendChild(balok);
-        tombol.addEventListener("click", () => pilihBulan(kode));
-        wrap.appendChild(tombol);
-        const label = document.createElement("span");
-        label.textContent = labelSingkat(kode);
-        label.className = kode === kodeAktif ? "font-bold text-indigo-600" : "";
-        labels.appendChild(label);
-      });
-      $("bulanPrev").disabled = awalGrafik === 0;
-      $("bulanNext").disabled = awalGrafik === BULAN.length - JUMLAH_BALOK;
-    }
-    function kartuPopup(judul, target, sales) {
-      const pencapaian = target > 0 ? sales / target * 100 : 0;
-      const lebar = Math.min(100, Math.max(0, pencapaian));
-      const kartu = document.createElement("section");
-      kartu.className = "rounded-2xl bg-slate-50 p-4";
-      kartu.innerHTML =
-        '<div class="flex items-center justify-between gap-2">' +
-          '<h3 class="text-sm font-bold text-slate-800">' + judul + '</h3>' +
-          '<span class="rounded-full bg-indigo-600 px-3 py-1 text-xs font-bold text-white">' +
-            persen(target, sales) +
-          '</span>' +
-        '</div>' +
-        '<div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-200">' +
-          '<div class="h-full rounded-full bg-indigo-600" style="width:' + lebar + '%"></div>' +
-        '</div>' +
-        '<div class="mt-4 grid grid-cols-2 gap-3">' +
-          '<div>' +
-            '<p class="text-[11px] font-semibold text-slate-500">Total Target</p>' +
-            '<p class="mt-1 break-words text-sm font-bold text-slate-900">' + rupiah(target) + '</p>' +
-          '</div>' +
-          '<div>' +
-            '<p class="text-[11px] font-semibold text-slate-500">Total Sales</p>' +
-            '<p class="mt-1 break-words text-sm font-bold text-slate-900">' + rupiah(sales) + '</p>' +
-          '</div>' +
-        '</div>';
-      return kartu;
-    }
-    function gambarPopup() {
-      const isiPopup = $("popupIsi");
-      isiPopup.replaceChildren();
-      const v = hasilNovember;
-      if (!v) {
-        const pesan = document.createElement("p");
-        pesan.className = "text-sm text-slate-500";
-        pesan.textContent = "Data PSR belum tersedia.";
-        isiPopup.appendChild(pesan);
-        return;
-      }
-      isiPopup.appendChild(kartuPopup("Retail", v.targetRetail, v.salesRetail));
-      isiPopup.appendChild(kartuPopup("Grosir", v.targetGrosir, v.salesGrosir));
-    }
-    function bukaPopup() {
-      gambarPopup();
-      $("popupNov").classList.remove("hidden");
-      $("popupNov").classList.add("flex");
-      $("tutupPopup").focus();
-    }
-    function tutupPopup() {
-      $("popupNov").classList.remove("flex");
-      $("popupNov").classList.add("hidden");
-    }
-        function pilihBulan(kode) {
-      bulanDipilih = kode;
-      // Geser jendela agar bulan yang dipilih ikut tampil dalam grafik.
-      awalGrafik = batas(BULAN.indexOf(kode) - Math.floor(JUMLAH_BALOK / 2));
-      gambarGrafik();
-      // Beri tahu daftar outlet agar ikut berganti bulan.
-      window.dispatchEvent(new CustomEvent("bulan:pilih", { detail: kode }));
-      if (kode === BULAN_NOVEMBER) bukaPopup();
-      else tutupPopup();
-    }
+    function tampilDaftar() {
+  const kata = ($("cariPsr").value || "").trim().toLowerCase();
+  const ol = $("listPsr");
+  ol.innerHTML = "";
+  const tampil = semuaPsr.filter(nama =>
+    nama.toLowerCase().includes(kata)
+  );
+  tampil.forEach(nama => {
+    const li = document.createElement("li");
+    const tautan = document.createElement("a");
+    tautan.href = "detail-psr.html?psr=" + encodeURIComponent(nama);
+    tautan.className =
+      "flex items-center gap-3 rounded-xl px-2 py-3 transition " +
+      "hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-300";
+    tautan.setAttribute("aria-label", "Buka detail " + nama);
+    const nomor = document.createElement("span");
+    nomor.className =
+      "flex h-7 w-7 shrink-0 items-center justify-center " +
+      "rounded-full bg-indigo-50 text-xs font-bold text-indigo-600";
+    nomor.textContent = semuaPsr.indexOf(nama) + 1;
+    const teks = document.createElement("span");
+    teks.className = "min-w-0 flex-1 break-words text-sm font-semibold text-slate-800";
+    teks.textContent = nama;
+    const panah = document.createElement("span");
+    panah.className = "shrink-0 text-xl text-indigo-500";
+    panah.textContent = "›";
+    tautan.append(nomor, teks, panah);
+    li.appendChild(tautan);
+    ol.appendChild(li);
+  });
+  if (tampil.length === 0) {
+    tampilPesan(
+      semuaPsr.length
+        ? "Tidak ada PSR yang cocok."
+        : "Belum ada data PSR."
+    );
+  } else {
+    sembunyikanPesan();
+  }
+}
     function render() {
-      const kosong = { status: "error", header: [], objects: [] };
-      const utama = window.SheetData ? SheetData.get("utama") : kosong;
-      const november = window.SheetData ? SheetData.get("tabBaru") : kosong;
-      hasilUtama = olahUtama(utama);
-      hasilNovember = olahNovember(november);
-      tampilRingkasanNovember();
-      if (!bulanDipilih && BULAN.indexOf(bulanAktif()) < awalGrafik) {
-        awalGrafik = 0;
+      const d = window.SheetData
+        ? SheetData.get(SUMBER_PSR)
+        : { status: "error", header: [], objects: [] };
+      tampilBadge(d.status);
+      const nama = ambilNamaPsr(d);
+      if (nama === null) {
+        semuaPsr = [];
+        const ol = $("listPsr");
+        if (ol) ol.innerHTML = "";
+        $("jumlahPsr").textContent = "-";
+        if (d.status === "ok") {
+          tampilPesan("Kolom PSR tidak ditemukan di sheet. Lihat Console (F12).");
+          console.log("header resume by gt:", d.header);
+        } else {
+          tampilPesan(PESAN_STATUS[d.status] || "Memuat daftar PSR...");
+        }
+      } else {
+        semuaPsr = nama;
+        $("jumlahPsr").textContent = semuaPsr.length + " PSR";
+        tampilDaftar();
       }
-      gambarGrafik();
-      if (!$("popupNov").classList.contains("hidden")) gambarPopup();
+      $("sumberInfo").textContent = d.updatedAt
+        ? "Diperbarui " + new Date(d.updatedAt).toLocaleString("id-ID")
+        : "Sumber: sheet resume by gt";
     }
-    $("bulanPrev").addEventListener("click", () => {
-      awalGrafik = batas(awalGrafik - 1);
-      gambarGrafik();
-    });
-    $("bulanNext").addEventListener("click", () => {
-      awalGrafik = batas(awalGrafik + 1);
-      gambarGrafik();
-    });
-    $("tutupPopup").addEventListener("click", tutupPopup);
-    $("popupNov").addEventListener("click", e => {
-      if (e.target === $("popupNov")) tutupPopup();
-    });
-    document.addEventListener("keydown", e => {
-      if (e.key === "Escape") tutupPopup();
-    });
+    $("cariPsr").addEventListener("input", tampilDaftar);
+    if (window.lucide) window.lucide.createIcons();
     render();
-    if (window.SheetData) {
-      SheetData.onUpdate(render);
-    }
+    if (window.SheetData) SheetData.onUpdate(render);
   })();
   </script>
-  <script>
-/* DAFTAR OUTLET PER PSR (urut sales tertinggi sesuai bulan yang dipilih, 10 per halaman) */
-(function () {
-  "use strict";
-  const PER_HALAMAN = 10;
-  const BULAN_DEFAULT = "202611";
-  const NAMA_BULAN = [
-    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
-  ];
-  const psr = (new URLSearchParams(window.location.search).get("psr") || "").trim();
-  if (!psr) return;
-  const $ = id => document.getElementById(id);
-  let bulan = BULAN_DEFAULT; // kode bulan terpilih, misalnya "202603"
-  let daftar = [];           // seluruh outlet untuk bulan ini, sudah diurutkan
-  let halaman = 0;           // indeks halaman, mulai dari 0
-  function normal(v) {
-    return String(v == null ? "" : v)
-      .replace(/\uFEFF/g, "")
-      .normalize("NFKC")
-      .replace(/\s+/g, " ")
-      .trim()
-      .toLocaleUpperCase("id-ID");
-  }
-  function rupiah(n) {
-    return "Rp " + Number(n || 0).toLocaleString("id-ID", { maximumFractionDigits: 2 });
-  }
-  function labelBulan(kode) {
-    return NAMA_BULAN[Number(kode.slice(4)) - 1] + " " + kode.slice(0, 4);
-  }
-  // Mencari nama sumber "outlet:NAMA PSR" di sheet.js (tidak peka huruf besar/kecil dan spasi)
-  function cariKunci() {
-    const target = normal("outlet:" + psr);
-    const sumber = window.SheetData && SheetData.daftarSumber ? SheetData.daftarSumber() : [];
-    const cocok = sumber.find(x => normal(x.nama) === target);
-    return cocok ? cocok.nama : "outlet:" + psr;
-  }
-  // Kolom sales untuk bulan yang dipilih, misalnya header "202603"
-  function cariKolomBulan(header, kode) {
-    return header.find(h => normal(h) === kode) || null;
-  }
-  function buatTautanOutlet(nama) {
-    return "detail-outlet.html?psr=" + encodeURIComponent(psr) +
-      "&outlet=" + encodeURIComponent(nama);
-  }
-  function judulBagian() {
-    const bagian = $("listOutlet").closest("section");
-    const judul = bagian ? bagian.querySelector("h2") : null;
-    if (judul) judul.textContent = labelBulan(bulan);
-  }
-  function setRingkas(jumlah, total) {
-    $("jumlahOutlet").textContent = jumlah;
-    $("totalOutlet").textContent = total;
-  }
-  function tampilPesan(teks) {
-    const p = $("pesanOutlet");
-    p.textContent = teks;
-    p.classList.remove("hidden");
-  }
-  function sembunyikanPesan() {
-    $("pesanOutlet").classList.add("hidden");
-  }
-  function kosongkan(pesan) {
-    daftar = [];
-    $("listOutlet").replaceChildren();
-    const pg = $("pagerOutlet");
-    if (pg) pg.classList.add("hidden");
-    setRingkas("-", "-");
-    tampilPesan(pesan);
-  }
-  // Membuat tombol halaman otomatis (sekali saja) di bawah daftar outlet
-  function pastikanPager() {
-    let pager = $("pagerOutlet");
-    if (pager) return pager;
-    pager = document.createElement("div");
-    pager.id = "pagerOutlet";
-    pager.className = "mt-4 hidden";
-    const baris = document.createElement("div");
-    baris.className = "flex items-center justify-between gap-2";
-    const prev = document.createElement("button");
-    prev.id = "outletPrev";
-    prev.type = "button";
-    prev.textContent = "‹ Sebelumnya";
-    prev.className = "shrink-0 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 disabled:opacity-40";
-    prev.addEventListener("click", () => gantiHalaman(-1));
-    const next = document.createElement("button");
-    next.id = "outletNext";
-    next.type = "button";
-    next.textContent = "Berikutnya ›";
-    next.className = "shrink-0 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 disabled:opacity-40";
-    next.addEventListener("click", () => gantiHalaman(1));
-    const info = document.createElement("p");
-    info.id = "outletInfo";
-    info.className = "min-w-0 text-center text-[11px] text-slate-500";
-    baris.append(prev, info, next);
-    pager.appendChild(baris);
-    $("listOutlet").insertAdjacentElement("afterend", pager);
-    return pager;
-  }
-  function gantiHalaman(arah) {
-    halaman += arah;
-    gambarHalaman();
-    const bagian = $("listOutlet").closest("section");
-    if (bagian) bagian.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-  function gambarHalaman() {
-    const totalHalaman = Math.max(1, Math.ceil(daftar.length / PER_HALAMAN));
-    halaman = Math.min(Math.max(halaman, 0), totalHalaman - 1);
-    const awal = halaman * PER_HALAMAN;
-    const potongan = daftar.slice(awal, awal + PER_HALAMAN);
-    const tertinggi = daftar[0] ? daftar[0].sales : 0;
-    const ol = $("listOutlet");
-    ol.replaceChildren();
-    potongan.forEach((item, i) => {
-      const li = document.createElement("li");
-      const tautan = document.createElement("a");
-      tautan.href = buatTautanOutlet(item.nama);
-      tautan.className =
-        "flex items-start gap-3 rounded-xl px-2 py-3 transition " +
-        "hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-300";
-      tautan.setAttribute("aria-label", "Lihat grafik " + item.nama);
-      const no = document.createElement("span");
-      no.className = "flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-600";
-      no.textContent = awal + i + 1;
-      const teks = document.createElement("div");
-      teks.className = "min-w-0 flex-1";
-      const nama = document.createElement("p");
-      nama.className = "break-words text-sm font-semibold text-slate-800";
-      nama.textContent = item.nama;
-      const bar = document.createElement("div");
-      bar.className = "mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100";
-      const isi = document.createElement("div");
-      isi.className = "h-full rounded-full bg-indigo-500";
-      isi.style.width = (tertinggi > 0 ? (item.sales / tertinggi) * 100 : 0) + "%";
-      bar.appendChild(isi);
-      teks.append(nama, bar);
-      const nilai = document.createElement("p");
-      nilai.className = "shrink-0 whitespace-nowrap text-xs font-bold text-slate-900";
-      nilai.textContent = rupiah(item.sales);
-      const panah = document.createElement("span");
-      panah.className = "shrink-0 text-xl leading-none text-indigo-500";
-      panah.textContent = "›";
-      tautan.append(no, teks, nilai, panah);
-      li.appendChild(tautan);
-      ol.appendChild(li);
-    });
-    const pager = pastikanPager();
-    pager.classList.toggle("hidden", daftar.length <= PER_HALAMAN);
-    $("outletPrev").disabled = halaman === 0;
-    $("outletNext").disabled = halaman >= totalHalaman - 1;
-    $("outletInfo").textContent =
-      "Halaman " + (halaman + 1) + " dari " + totalHalaman +
-      " · outlet " + (awal + 1) + "–" + (awal + potongan.length) +
-      " dari " + daftar.length;
-  }
-  function render() {
-    const kunci = cariKunci();
-    const d = window.SheetData
-      ? SheetData.get(kunci)
-      : { status: "kosong", header: [], objects: [] };
-    sembunyikanPesan();
-    judulBagian();
-    if (d.status === "memuat") {
-      kosongkan("Memuat daftar outlet...");
-      return;
-    }
-    if (d.status === "kosong") {
-      kosongkan("Daftar outlet untuk PSR ini belum disambungkan di sheet.js.");
-      return;
-    }
-    if (!(d.objects || []).length) {
-      kosongkan(
-        d.status === "error"
-          ? "Gagal memuat daftar outlet. Periksa link CSV di sheet.js."
-          : "Belum ada data outlet untuk PSR ini."
-      );
-      return;
-    }
-    const header = d.header || [];
-    const colOutlet = header.find(h => /OUTLET|TOKO/.test(normal(h)));
-    const colBulan = cariKolomBulan(header, bulan);
-    if (!colOutlet) {
-      kosongkan("Kolom nama outlet tidak ditemukan di tab PSR.");
-      console.log("Header tab PSR:", header);
-      return;
-    }
-    if (!colBulan) {
-      kosongkan("Data " + labelBulan(bulan) + " belum ada di tab PSR. Tambahkan kolom " + bulan + " di tab ini.");
-      console.log("Header tab PSR:", header);
-      return;
-    }
-    // Satu outlet yang muncul di lebih dari satu baris akan dijumlahkan
-    const perOutlet = new Map();
-    d.objects.forEach(r => {
-      const nama = String(r[colOutlet] == null ? "" : r[colOutlet]).trim();
-      if (!nama || /^(TOTAL|JUMLAH|GRAND TOTAL)/i.test(nama)) return;
-      const sales = SheetData.toNumber(r[colBulan]);
-      perOutlet.set(nama, (perOutlet.get(nama) || 0) + sales);
-    });
-    const list = [...perOutlet.entries()]
-      .map(([nama, sales]) => ({ nama, sales }))
-      .sort((a, b) => b.sales - a.sales || a.nama.localeCompare(b.nama, "id"));
-    if (!list.length) {
-      kosongkan("Belum ada data outlet untuk PSR ini.");
-      return;
-    }
-    const total = list.reduce((s, x) => s + x.sales, 0);
-    daftar = list;
-    setRingkas(list.length + " outlet", rupiah(total));
-    gambarHalaman();
-  }
-  // Saat balok atau chip bulan dipilih di grafik, daftar outlet ikut berganti
-  window.addEventListener("bulan:pilih", e => {
-    bulan = String(e.detail || BULAN_DEFAULT);
-    halaman = 0;
-    render();
-  });
-  render();
-  if (window.SheetData) SheetData.onUpdate(render);
-})();
-</script>
 </body>
 </html>
