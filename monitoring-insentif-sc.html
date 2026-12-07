@@ -877,11 +877,13 @@
 })();
 </script>
   <script>
-/* TAMBAHAN: jumlah outlet per kategori insentif pada tiap kartu PSR */
+<script>
+/* TAMBAHAN v2: jumlah outlet per kategori insentif di halaman Daftar Outlet */
 (function () {
   "use strict";
   var PARAM = new URLSearchParams(location.search);
   var PERIODE = PARAM.get("periode") === "202612" ? "202612" : "202611";
+  var LABEL = PERIODE === "202612" ? "Desember 2026" : "November 2026";
   var K = { psr: 1, kode: 2, outlet: 3, produk: 5, periode: 6, qty: 7, realUb: 9, insentif: 13 };
 
   function bersih(v) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim(); }
@@ -895,14 +897,19 @@
     return isNaN(n) ? 0 : n;
   }
 
-  function hitungPeta() {
-    var hasil = new Map();
+  var gaya = document.createElement("style");
+  gaya.textContent = "[data-kategori-psr]{display:none!important}";
+  document.head.appendChild(gaya);
+
+  function hitung() {
     var d = null;
     try { d = (typeof SheetData !== "undefined") ? SheetData.get("insentifSc") : null; } catch (e) { d = null; }
-    if (!d || d.status === "memuat" || !Array.isArray(d.rows) || !d.rows.length) return hasil;
+    if (!d || !Array.isArray(d.rows) || !d.rows.length) return null;
+    var target = norm(PARAM.get("psr") || "");
+    if (!target) return null;
 
     var psrA = "", kodeA = "", outletA = "";
-    var outletMap = new Map();
+    var outlet = {};
 
     for (var i = 0; i < d.rows.length; i++) {
       var r = d.rows[i] || [];
@@ -913,72 +920,73 @@
       var k = bersih(r[K.kode]); if (k) kodeA = k;
       var o = bersih(r[K.outlet]); if (o) outletA = o;
 
+      if (!outletA || norm(psrA) !== target) continue;
       if (bersih(r[K.periode]) !== PERIODE) continue;
-      var prd = bersih(r[K.produk]);
-      if (!psrA || !outletA || !prd) continue;
+      var produk = bersih(r[K.produk]);
+      if (!produk) continue;
 
-      var kOut = norm(psrA) + "|" + norm(kodeA || outletA);
-      if (!outletMap.has(kOut)) outletMap.set(kOut, { psr: psrA, total: 0, sudah: {} });
-      var rec = outletMap.get(kOut);
+      var key = norm(outletA);
+      if (!outlet[key]) outlet[key] = { total: 0, sudah: {} };
+      var rec = outlet[key];
 
       var qty = toNum(r[K.qty]);
       var realUb = toNum(r[K.realUb]);
       if (realUb > 0 && realUb >= qty) {
-        var kPrd = norm(prd);
-        if (!rec.sudah[kPrd]) { rec.sudah[kPrd] = 1; rec.total += toNum(r[K.insentif]); }
+        var kp = norm(produk);
+        if (!rec.sudah[kp]) { rec.sudah[kp] = 1; rec.total += toNum(r[K.insentif]); }
       }
     }
 
-    outletMap.forEach(function (v) {
-      var kp = norm(v.psr);
-      if (!hasil.has(kp)) hasil.set(kp, { besar: 0, sedang: 0, kecil: 0 });
-      var h = hasil.get(kp);
-      if (v.total > 100000) h.besar++;
-      else if (v.total >= 10000) h.sedang++;
-      else h.kecil++;
-    });
-
-    return hasil;
+    var besar = 0, sedang = 0, kecil = 0, jumlah = 0;
+    for (var kk in outlet) {
+      if (!Object.prototype.hasOwnProperty.call(outlet, kk)) continue;
+      jumlah++;
+      var t = outlet[kk].total;
+      if (t > 100000) besar++;
+      else if (t >= 10000) sedang++;
+      else kecil++;
+    }
+    if (!jumlah) return null;
+    return { besar: besar, sedang: sedang, kecil: kecil, jumlah: jumlah };
   }
 
   function kotak(h) {
-    var b = (h && h.besar) || 0, s = (h && h.sedang) || 0, k = (h && h.kecil) || 0;
-    return '<div data-kategori-psr="1" class="mt-2 grid w-full grid-cols-3 gap-1.5 text-center">' +
-      '<div class="rounded-lg bg-emerald-50 px-1.5 py-1"><p class="text-[10px] font-semibold leading-tight text-emerald-700">&gt; Rp 100 rb</p><p class="text-xs font-bold text-emerald-800">' + b + '</p></div>' +
-      '<div class="rounded-lg bg-amber-50 px-1.5 py-1"><p class="text-[10px] font-semibold leading-tight text-amber-700">Rp 10&ndash;100 rb</p><p class="text-xs font-bold text-amber-800">' + s + '</p></div>' +
-      '<div class="rounded-lg bg-slate-100 px-1.5 py-1"><p class="text-[10px] font-semibold leading-tight text-slate-600">&lt; Rp 10 rb</p><p class="text-xs font-bold text-slate-700">' + k + '</p></div>' +
+    return '<p class="text-xs font-semibold text-slate-500">Jumlah outlet berdasarkan insentif &middot; ' + LABEL + '</p>' +
+      '<div class="mt-2 grid grid-cols-3 gap-2">' +
+      '<div class="rounded-xl bg-emerald-50 px-2 py-2 text-center"><p class="text-[10px] font-semibold leading-tight text-emerald-700">Melebihi Rp 100 rb</p><p class="mt-1 text-base font-extrabold text-emerald-800">' + h.besar + '</p><p class="text-[10px] leading-none text-emerald-600">outlet</p></div>' +
+      '<div class="rounded-xl bg-amber-50 px-2 py-2 text-center"><p class="text-[10px] font-semibold leading-tight text-amber-700">Rp 10 rb &ndash; 100 rb</p><p class="mt-1 text-base font-extrabold text-amber-800">' + h.sedang + '</p><p class="text-[10px] leading-none text-amber-600">outlet</p></div>' +
+      '<div class="rounded-xl bg-slate-100 px-2 py-2 text-center"><p class="text-[10px] font-semibold leading-tight text-slate-600">Di bawah Rp 10 rb</p><p class="mt-1 text-base font-extrabold text-slate-800">' + h.kecil + '</p><p class="text-[10px] leading-none text-slate-500">outlet</p></div>' +
       '</div>';
   }
 
   function pasang() {
-    var list = document.getElementById("listPsr");
-    if (!list) return;
-    var peta = hitungPeta();
-    var items = list.querySelectorAll("li > a");
-    for (var i = 0; i < items.length; i++) {
-      var a = items[i];
-      if (a.querySelector('[data-kategori-psr]')) continue;
-      var p = a.querySelector("p");
-      var nama = p ? bersih(p.textContent) : "";
-      if (!nama) continue;
-      a.classList.add("flex-wrap");
-      a.insertAdjacentHTML("beforeend", kotak(peta.get(norm(nama))));
+    var rk = document.getElementById("rkJumlah");
+    if (!rk) return;
+    var grid = rk.closest(".grid");
+    if (!grid) return;
+    var view = document.getElementById("viewOutlet");
+    if (!view || view.classList.contains("hidden")) return;
+
+    var h = hitung();
+    var box = document.getElementById("kategoriOutletBox");
+    if (!h) {
+      if (box) box.innerHTML = '<p class="text-xs text-slate-500">Ringkasan insentif belum tersedia untuk periode ' + LABEL + '.</p>';
+      return;
     }
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "kategoriOutletBox";
+      box.className = "mb-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm";
+      grid.insertAdjacentElement("afterend", box);
+    }
+    box.innerHTML = kotak(h);
   }
 
   pasang();
-  setTimeout(pasang, 600);
-  setTimeout(pasang, 1800);
-
-  var listPsr = document.getElementById("listPsr");
-  if (listPsr && window.MutationObserver) {
-    var jalan = false;
-    new MutationObserver(function () {
-      if (jalan) return;
-      jalan = true;
-      setTimeout(function () { jalan = false; pasang(); }, 0);
-    }).observe(listPsr, { childList: true });
-  }
+  setTimeout(pasang, 400);
+  setTimeout(pasang, 1200);
+  setTimeout(pasang, 2500);
+  try { if (window.SheetData && SheetData.onUpdate) SheetData.onUpdate(pasang); } catch (e) {}
 })();
 </script>
 </body>
