@@ -853,5 +853,28 @@
     if (window.lucide) lucide.createIcons();
   })();
   </script>
+  <script>
+/* PERBAIKAN: ganti bulan di halaman Daftar Outlet tetap di PSR yang sama */
+(function () {
+  function alamat(desember) {
+    var p = new URLSearchParams(location.search);
+    p.delete("outlet");
+    if (desember) p.set("periode", "202612");
+    else p.delete("periode");
+    var s = p.toString();
+    return "monitoring-insentif-sc.html" + (s ? "?" + s : "");
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var btn = t.closest("#outBtnNov, #outBtnDes");
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.location.href = alamat(btn.id === "outBtnDes");
+  }, true);
+})();
+</script>
 </body>
 </html>
