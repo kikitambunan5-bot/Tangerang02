@@ -183,4 +183,700 @@
       return isNaN(n) ? 0 : n;
     }
     const rp = (n) => "Rp " + Math.round(n || 0).toLocaleString("id-ID");
-    const num = (n) => Number(n || 0).toLocaleString("id-ID", { maximumFractionDigits: 2 
+    const num = (n) => Number(n || 0).toLocaleString("id-ID", { maximumFractionDigits: 2 });
+    const siap = (d) => !!d && (d.status === "ok" || d.status === "cache");
+    const capai = (p) => p.realUb > 0 && p.realUb >= p.qty;
+    const kurang = (p) => p.realUb < p.qty;
+    const statusTeks = (p) => capai(p) ? "MELEBIHI / SESUAI ESTIMASI" : "KURANG DARI ESTIMASI";
+    const namaFile = (s) => bersih(s).replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "data";
+    function hash32(s) {
+      let t = String(s == null ? "" : s), h = 2166136261;
+      for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul ? Math.imul(h, 16777619) : (h * 16777619) | 0; }
+      return h >>> 0;
+    }
+    function buatRand(seed) {
+      let s = hash32(seed) || 123456789;
+      return function () { s = (Math.imul ? Math.imul(s, 1664525) : s * 1664525) + 1013904223; s >>>= 0; return s / 4294967296; };
+    }
+    function pecahJumlah(total, rand, nWanted) {
+      const Q = Math.round(total || 0);
+      if (Q <= 0) return [];
+      if (Q === 1) return [1];
+      let n = nWanted > 0 ? nWanted : Math.min(8, Math.max(2, Math.round(Q / 10)));
+      n = Math.max(1, Math.min(n, Q));
+      if (n === 1) return [Q];
+      const bobot = []; let tb = 0;
+      for (let i = 0; i < n; i++) { const w = 0.6 + rand() * 0.8; bobot.push(w); tb += w; }
+      const bagian = [];
+      for (let i = 0; i < n; i++) bagian.push(Math.max(1, Math.floor(Q * bobot[i] / tb)));
+      let sisa = Q - bagian.reduce((a, b) => a + b, 0);
+      while (sisa > 0) { bagian[Math.floor(rand() * n)]++; sisa--; }
+      while (sisa < 0) { let k = -1; for (let i = 0; i < n; i++) if (bagian[i] > 1) { k = i; break; } if (k < 0) break; bagian[k]--; sisa++; }
+      return bagian;
+    }
+    function pecahQty10(total, rand, nWanted) {
+      const Q = Math.round(total || 0);
+      if (Q <= 0) return [];
+      if (Q < 10) return [Q];
+      const puluhan = Math.floor(Q / 10), sisa = Q - puluhan * 10;
+      const a = pecahJumlah(puluhan, rand, nWanted);
+      if (!a.length) return [Q];
+      const h = a.map((b) => b * 10);
+      if (sisa > 0) h[h.length - 1] += sisa;
+      return h.sort((x, y) => x - y);
+    }
+    function pilihHari(n, rand) {
+      const a = [];
+      for (let i = 1; i <= MAKS_HARI; i++) a.push(i);
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+      a.length = Math.min(n, MAKS_HARI);
+      return a.sort((x, y) => x - y);
+    }
+    function url(params) {
+      const p = new URLSearchParams(params || {});
+      if (PERIODE === "202612") p.set("periode", "202612");
+      const s = p.toString();
+      return "monitoring-insentif-sc.html" + (s ? "?" + s : "");
+    }
+    let dataPeta = new Map();
+    let dataPsr = [];
+    let petaInsOutlet = new Map();
+    let petaInsProduk = new Map();
+    let psrAktif = null;
+    let outletAktif = null;
+    let halamanProduk = 1;
+    let filterProduk = "semua";
+    let tautanProduk = { semua: "#", lebih: "#", kurang: "#" };
+    function tampilPesan(teks, tipe) {
+      const p = el("pesan");
+      if (!teks) { p.className = "hidden"; p.textContent = ""; return; }
+      p.className = "mt-4 rounded-xl px-4 py-3 text-sm " + (tipe === "error" ? "border border-rose-100 bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-600");
+      p.textContent = teks;
+    }
+    function tampilView(nama) { ["viewPsr","viewOutlet","viewDetail"].forEach((v) => el(v).classList.toggle("hidden", v !== nama)); }
+    function setKembali(href, label) {
+      const a = el("btnKembali");
+      if (!href) { a.classList.add("hidden"); return; }
+      a.href = href;
+      el("labelKembali").textContent = label;
+      a.classList.remove("hidden");
+    }
+    function ambilNamaPsr(d) {
+      const hasil = [];
+      const sudah = new Set();
+      for (const o of d.objects || []) {
+        const kunciNama = Object.keys(o).find((k) => norm(k) === "NAMA PSR");
+        const nama = bersih(kunciNama ? o[kunciNama] : "");
+        if (!nama || /\b(TOTAL|JUMLAH)\b/i.test(nama)) continue;
+        const k = norm(nama);
+        if (sudah.has(k)) continue;
+        sudah.add(k);
+        hasil.push(nama);
+      }
+      return hasil;
+    }
+    function olahInsentif(d) {
+      const peta = new Map();
+      let psrAkhir = "", kodeAkhir = "", outletAkhir = "";
+      for (const r of d.rows) {
+        const awal = r.slice(0, 6).map(bersih).join(" ").toUpperCase();
+        if (/\b(TOTAL|JUMLAH|GRAND)\b/.test(awal)) continue;
+        const psrRaw = bersih(r[K.psr]);
+        if (psrRaw) psrAkhir = psrRaw;
+        const kodeRaw = bersih(r[K.kode]);
+        if (kodeRaw) kodeAkhir = kodeRaw;
+        const outletRaw = bersih(r[K.outlet]);
+        if (outletRaw) outletAkhir = outletRaw;
+        if (bersih(r[K.periode]) !== PERIODE) continue;
+        const produkNama = bersih(r[K.produk]);
+        if (!psrAkhir || !outletAkhir || !produkNama) continue;
+        const kunciPsr = norm(psrAkhir);
+        if (!peta.has(kunciPsr)) peta.set(kunciPsr, { nama: psrAkhir, outlet: new Map() });
+        const psrObj = peta.get(kunciPsr);
+        const asli = kodeAkhir || outletAkhir;
+        const kunciOutlet = norm(asli);
+        if (!psrObj.outlet.has(kunciOutlet)) psrObj.outlet.set(kunciOutlet, { kode: kodeAkhir, nama: outletAkhir, asli, produk: new Map() });
+        const outletObj = psrObj.outlet.get(kunciOutlet);
+        const kunciProduk = norm(produkNama);
+        if (outletObj.produk.has(kunciProduk)) continue;
+        outletObj.produk.set(kunciProduk, {
+          nama: produkNama,
+          kode: bersih(r[K.kodeProduk]),
+          qty: toNum(r[K.qty]),
+          estimasi: toNum(r[K.estimasi]),
+          realUb: toNum(r[K.realUb]),
+          realSales: toNum(r[K.realSales]),
+          insentif: toNum(r[K.insentif])
+        });
+      }
+      return peta;
+    }
+    function bangunPetaInsentif(d) {
+      petaInsOutlet = new Map();
+      petaInsProduk = new Map();
+      if (!siap(d) || !d.rows) return;
+      let psrA = "", kodeA = "", outletA = "";
+      const sudahProduk = new Set();
+      const sudahOutlet = new Set();
+      d.rows.forEach((r) => {
+        const awal = r.slice(0, 6).map(bersih).join(" ").toUpperCase();
+        if (/\b(TOTAL|JUMLAH|GRAND)\b/.test(awal)) return;
+        const p = bersih(r[K.psr]); if (p) psrA = p;
+        const k = bersih(r[K.kode]); if (k) kodeA = k;
+        const o = bersih(r[K.outlet]); if (o) outletA = o;
+        if (bersih(r[K.periode]) !== PERIODE) return;
+        const produk = bersih(r[K.produk]);
+        if (!psrA || !outletA || !produk) return;
+        const kOut = norm(psrA) + "|" + norm(kodeA || outletA);
+        const kPrd = kOut + "|" + norm(produk);
+        if (!sudahProduk.has(kPrd)) {
+          sudahProduk.add(kPrd);
+          petaInsProduk.set(kPrd, toNum(r[K.insentif]));
+          petaInsProduk.set(norm(psrA) + "|" + norm(outletA) + "|" + norm(produk), toNum(r[K.insentif]));
+        }
+        const qty = toNum(r[K.qty]);
+        const realUb = toNum(r[K.realUb]);
+        if (!(realUb > 0 && realUb >= qty)) return;
+        if (sudahOutlet.has(kPrd)) return;
+        sudahOutlet.add(kPrd);
+        petaInsOutlet.set(kOut, (petaInsOutlet.get(kOut) || 0) + toNum(r[K.insentif]));
+      });
+    }
+    function insOutlet(psr, kodeAtauNama) { return petaInsOutlet.get(norm(psr) + "|" + norm(kodeAtauNama)) || 0; }
+    function insProduk(psr, outlet, produk) { return petaInsProduk.get(norm(psr) + "|" + norm(outlet) + "|" + norm(produk)) || 0; }
+    function ringkasOutlet(o) {
+      const produkList = Array.from(o.produk.values());
+      let realSales = 0, qty = 0, estimasi = 0, realUb = 0, lebih = 0;
+      for (const p of produkList) {
+        realSales += p.realSales; qty += p.qty; estimasi += p.estimasi; realUb += p.realUb;
+        if (capai(p)) lebih++;
+      }
+      return { ...o, produkList, jumlahProduk: produkList.length, realSales, qty, estimasi, realUb, lebih };
+    }
+    const urutOutlet = (a, b) => b.realSales - a.realSales || b.qty - a.qty || a.nama.localeCompare(b.nama, "id");
+    const urutProduk = (a, b) => b.qty - a.qty || b.realSales - a.realSales || a.nama.localeCompare(b.nama, "id");
+    function cariOutlet(psrObj, param) {
+      if (!psrObj) return null;
+      const k = norm(param);
+      const langsung = psrObj.outlet.get(k);
+      if (langsung) return langsung;
+      for (const v of psrObj.outlet.values()) if (norm(v.nama) === k) return v;
+      return null;
+    }
+    function aturTombolBulan() {
+      const aktif = "border-slate-900 bg-slate-900 text-white";
+      const off = "border-slate-200 bg-white text-slate-600 hover:bg-slate-50";
+      ["psrBtnNov","outBtnNov"].forEach((id) => { if (el(id)) el(id).className = "rounded-xl border px-3 py-1.5 text-xs font-semibold transition " + (!DESEMBER ? aktif : off); });
+      ["psrBtnDes","outBtnDes"].forEach((id) => { if (el(id)) el(id).className = "rounded-xl border px-3 py-1.5 text-xs font-semibold transition " + (DESEMBER ? aktif : off); });
+      if (el("psrBtnNov")) el("psrBtnNov").href = "monitoring-insentif-sc.html";
+      if (el("psrBtnDes")) el("psrBtnDes").href = "monitoring-insentif-sc.html?periode=202612";
+      if (el("outBtnNov")) el("outBtnNov").href = psrAktif ? "monitoring-insentif-sc.html?" + new URLSearchParams({ psr: psrAktif.nama }).toString() : "monitoring-insentif-sc.html";
+      if (el("outBtnDes")) el("outBtnDes").href = psrAktif ? "monitoring-insentif-sc.html?" + new URLSearchParams({ psr: psrAktif.nama, periode: "202612" }).toString() : "monitoring-insentif-sc.html?periode=202612";
+    }
+    function renderPsr() {
+      const kata = norm(el("cariPsr").value);
+      const hasil = dataPsr.filter((n) => norm(n).includes(kata));
+      el("jumlahPsr").textContent = hasil.length + " PSR";
+      const list = el("listPsr");
+      const kosong = el("listKosong");
+      if (!hasil.length) {
+        list.innerHTML = "";
+        kosong.textContent = dataPsr.length ? "PSR tidak ditemukan." : "Daftar PSR belum termuat.";
+        kosong.classList.remove("hidden");
+        return;
+      }
+      kosong.classList.add("hidden");
+      list.innerHTML = hasil.map((n) => {
+        const psrObj = dataPeta.get(norm(n));
+        const jumlah = psrObj ? psrObj.outlet.size : 0;
+        return `<li><a href="${url({ psr: n })}" class="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm transition hover:shadow">
+          <p class="min-w-0 truncate text-sm font-semibold text-slate-800">${escHtml(n)}</p>
+          <div class="shrink-0 text-right">
+            <p class="text-xs text-slate-400">Outlet</p>
+            <p class="text-sm font-bold">${jumlah}</p>
+          </div>
+        </a></li>`;
+      }).join("");
+    }
+    function aturTombolFilter(aktif, namaPsr) {
+      const dasar = "rounded-full border px-4 py-2 text-xs font-semibold transition ";
+      const on = "border-slate-900 bg-slate-900 text-white";
+      const off = "border-slate-200 bg-white text-slate-600 hover:bg-slate-50";
+      const tSemua = el("btnFilterSemua"), tLebih = el("btnFilterLebih");
+      tSemua.className = dasar + (aktif ? off : on);
+      tLebih.className = dasar + (aktif ? on : off);
+      tSemua.href = url({ psr: namaPsr });
+      tLebih.href = url({ psr: namaPsr, filter: "lebih" });
+    }
+    function isiKategori(psrObj, semua) {
+      const kotak = el("kategoriOutlet");
+      if (!kotak) return;
+      let besar = 0, sedang = 0;
+      for (const o of semua) {
+        const v = insOutlet(psrObj.nama, o.asli);
+        if (v > 100000) besar++;
+        else if (v >= 10000) sedang++;
+      }
+      const kecil = Math.max(0, semua.length - besar - sedang);
+      kotak.classList.remove("hidden");
+      kotak.innerHTML = `<p class="text-xs font-semibold text-slate-500">Jumlah outlet berdasarkan insentif · ${LABEL_PERIODE}</p>
+        <div class="mt-2 grid grid-cols-3 gap-2">
+          <div class="rounded-xl bg-emerald-50 px-2 py-2 text-center">
+            <p class="text-[10px] font-semibold leading-tight text-emerald-700">Melebihi Rp 100 rb</p>
+            <p class="mt-1 text-base font-extrabold text-emerald-800">${besar}</p>
+            <p class="text-[10px] leading-none text-emerald-600">outlet</p>
+          </div>
+          <div class="rounded-xl bg-amber-50 px-2 py-2 text-center">
+            <p class="text-[10px] font-semibold leading-tight text-amber-700">Rp 10 rb &ndash; 100 rb</p>
+            <p class="mt-1 text-base font-extrabold text-amber-800">${sedang}</p>
+            <p class="text-[10px] leading-none text-amber-600">outlet</p>
+          </div>
+          <div class="rounded-xl bg-slate-100 px-2 py-2 text-center">
+            <p class="text-[10px] font-semibold leading-tight text-slate-600">Di bawah Rp 10 rb</p>
+            <p class="mt-1 text-base font-extrabold text-slate-800">${kecil}</p>
+            <p class="text-[10px] leading-none text-slate-500">outlet</p>
+          </div>
+        </div>`;
+    }
+    function renderOutlet(psrObj, hanyaLebih) {
+      const semua = Array.from(psrObj.outlet.values()).map(ringkasOutlet).sort(urutOutlet);
+      const tampil = hanyaLebih ? semua.filter((o) => o.lebih > 0) : semua;
+      el("rkJumlah").textContent = semua.length + " outlet";
+      el("rkTotal").textContent = rp(semua.reduce((s, o) => s + o.realSales, 0));
+      isiKategori(psrObj, semua);
+      el("jumlahOutlet").textContent = hanyaLebih ? `${tampil.length} dari ${semua.length} outlet` : `${semua.length} outlet`;
+      el("infoFilter").textContent = hanyaLebih
+        ? "Menampilkan outlet yang minimal memiliki satu produk yang realisasinya sudah sesuai atau melebihi estimasi."
+        : "Menampilkan semua outlet. Pilih Produk Melebihi Estimasi untuk menyaring outlet.";
+      aturTombolFilter(!hanyaLebih, psrObj.nama);
+      const list = el("listOutlet"), kosong = el("listOutletKosong");
+      if (!tampil.length) {
+        list.innerHTML = "";
+        kosong.textContent = semua.length
+          ? "Tidak ada outlet yang realisasi produknya sudah sesuai atau melebihi estimasi pada periode " + LABEL_PERIODE + "."
+          : "Belum ada outlet untuk periode " + LABEL_PERIODE + ".";
+        kosong.classList.remove("hidden");
+        return;
+      }
+      kosong.classList.add("hidden");
+      list.innerHTML = tampil.map((o) => {
+        const href = url({ psr: psrObj.nama, outlet: o.asli });
+        const badge = o.lebih > 0 ? `<span class="mt-2 inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">${o.lebih} produk melebihi estimasi</span>` : "";
+        const nilaiIns = insOutlet(psrObj.nama, o.asli);
+        return `<li><a href="${href}" class="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm transition hover:shadow">
+          <div class="min-w-0">
+            <p class="truncate text-sm font-semibold text-slate-800">${escHtml(o.nama)}</p>
+            <p class="mt-0.5 text-xs text-slate-400">${escHtml(o.kode || "-")} · ${o.jumlahProduk} produk</p>
+            ${badge}
+            <p class="mt-1 text-xs text-slate-500">Insentif: ${rp(nilaiIns)}</p>
+          </div>
+          <div class="shrink-0 text-right">
+            <p class="text-xs text-slate-400">Realisasi sales</p>
+            <p class="whitespace-nowrap text-sm font-bold text-slate-800">${rp(o.realSales)}</p>
+          </div>
+        </a></li>`;
+      }).join("");
+    }
+    function renderDetail(o) {
+      outletAktif = ringkasOutlet(o);
+      el("tQty").textContent = num(outletAktif.qty);
+      el("tEstimasi").textContent = rp(outletAktif.estimasi);
+      el("tRealUb").textContent = num(outletAktif.realUb);
+      el("tRealSales").textContent = rp(outletAktif.realSales);
+      let kotak = el("insTambahanDetail");
+      if (!kotak) {
+        kotak = document.createElement("div");
+        kotak.id = "insTambahanDetail";
+        kotak.className = "-mt-2 mb-5 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-sm";
+        el("tRealSales").closest(".grid").insertAdjacentElement("afterend", kotak);
+      }
+      const totalIns = insOutlet(psrAktif ? psrAktif.nama : "", o.asli);
+      kotak.innerHTML = `<p class="text-xs text-slate-400">Total insentif periode ${LABEL_PERIODE} (produk melebihi estimasi)</p><p class="mt-0.5 text-sm font-bold">${rp(totalIns)}</p>`;
+      renderProduk();
+      pasangTombolKlaim();
+    }
+    function aturFilterProduk(total, jumlahLebih, jumlahKurang) {
+      const dasar = "rounded-full border px-4 py-2 text-xs font-semibold transition ";
+      const on = "border-slate-900 bg-slate-900 text-white";
+      const off = "border-slate-200 bg-white text-slate-600 hover:bg-slate-50";
+      el("btnProdukSemua").className = dasar + (filterProduk === "semua" ? on : off);
+      el("btnProdukLebih").className = dasar + (filterProduk === "lebih" ? on : off);
+      el("btnProdukKurang").className = dasar + (filterProduk === "kurang" ? on : off);
+      el("btnProdukSemua").href = tautanProduk.semua;
+      el("btnProdukLebih").href = tautanProduk.lebih;
+      el("btnProdukKurang").href = tautanProduk.kurang;
+      if (filterProduk === "lebih") el("infoProduk").textContent = `Menampilkan ${jumlahLebih} dari ${total} produk yang realisasinya sudah sesuai atau melebihi estimasi.`;
+      else if (filterProduk === "kurang") el("infoProduk").textContent = `Menampilkan ${jumlahKurang} dari ${total} produk yang realisasinya belum mencapai estimasi.`;
+      else el("infoProduk").textContent = `${total} produk. Pilih Melebihi Estimasi atau Kurang dari Estimasi untuk menyaring produk.`;
+    }
+    function renderProduk() {
+      const list = el("listProduk"), kosong = el("listProdukKosong"), pager = el("pagerProduk");
+      if (!outletAktif || !outletAktif.produkList.length) {
+        list.innerHTML = "";
+        el("infoProduk").textContent = "";
+        kosong.textContent = "Belum ada produk untuk outlet ini pada periode " + LABEL_PERIODE + ".";
+        kosong.classList.remove("hidden");
+        pager.classList.add("hidden");
+        pager.classList.remove("flex");
+        return;
+      }
+      const semuaProduk = outletAktif.produkList.slice().sort(urutProduk);
+      const daftarLebih = semuaProduk.filter(capai);
+      const daftarKurang = semuaProduk.filter(kurang);
+      aturFilterProduk(semuaProduk.length, daftarLebih.length, daftarKurang.length);
+      const daftar = filterProduk === "lebih" ? daftarLebih : filterProduk === "kurang" ? daftarKurang : semuaProduk;
+      if (!daftar.length) {
+        list.innerHTML = "";
+        kosong.textContent = filterProduk === "lebih"
+          ? "Belum ada produk pada outlet ini yang realisasinya sudah sesuai atau melebihi estimasi pada periode " + LABEL_PERIODE + "."
+          : "Tidak ada produk pada outlet ini yang realisasinya kurang dari estimasi pada periode " + LABEL_PERIODE + ".";
+        kosong.classList.remove("hidden");
+        pager.classList.add("hidden");
+        pager.classList.remove("flex");
+        return;
+      }
+      kosong.classList.add("hidden");
+      const total = daftar.length;
+      const jumlahHal = Math.max(1, Math.ceil(total / PER_HALAMAN));
+      if (halamanProduk > jumlahHal) halamanProduk = jumlahHal;
+      const awal = (halamanProduk - 1) * PER_HALAMAN;
+      const potong = daftar.slice(awal, awal + PER_HALAMAN);
+      const namaPsrAktif = psrAktif ? psrAktif.nama : "";
+      const namaOutletAktif = outletAktif.nama;
+      list.innerHTML = potong.map((p) => {
+        const hijau = capai(p);
+        const nilaiIns = insProduk(namaPsrAktif, namaOutletAktif, p.nama);
+        return `<li class="${hijau ? "border-emerald-200 bg-emerald-50" : "border-slate-100"} flex items-center gap-3 rounded-2xl border p-3">
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold leading-snug text-slate-800">${escHtml(p.nama)}</p>
+            <p class="mt-0.5 text-xs text-slate-400">${escHtml(p.kode || "-")}</p>
+          </div>
+          <div class="shrink-0 space-y-1 text-right text-xs">
+            <div class="flex justify-end gap-2"><span class="text-slate-400">Qty ST / bulan UB</span><span class="w-12 font-semibold">${num(p.qty)}</span></div>
+            <div class="flex justify-end gap-2"><span class="text-slate-400">Estimasi (Rp)</span><span class="whitespace-nowrap font-semibold">${rp(p.estimasi)}</span></div>
+            <div class="flex justify-end gap-2"><span class="text-slate-400">Realisasi UB</span><span class="w-12 font-semibold">${num(p.realUb)}</span></div>
+            <div class="flex justify-end gap-2"><span class="text-slate-400">Realisasi sales</span><span class="whitespace-nowrap font-semibold">${rp(p.realSales)}</span></div>
+            <div class="prd-insentif flex justify-end gap-2"><span class="text-slate-400">Insentif</span><span class="whitespace-nowrap font-semibold">${rp(nilaiIns)}</span></div>
+          </div>
+        </li>`;
+      }).join("");
+      if (jumlahHal > 1) {
+        pager.classList.remove("hidden");
+        pager.classList.add("flex");
+        el("produkInfo").textContent = `Halaman ${halamanProduk} dari ${jumlahHal} · SKU ${awal + 1}–${awal + potong.length} dari ${total}`;
+        el("produkPrev").disabled = halamanProduk <= 1;
+        el("produkNext").disabled = halamanProduk >= jumlahHal;
+      } else {
+        pager.classList.add("hidden");
+        pager.classList.remove("flex");
+      }
+    }
+    function atur() {
+      const P = new URLSearchParams(location.search);
+      const psrParam = bersih(P.get("psr") || "");
+      const outletParam = bersih(P.get("outlet") || "");
+      const hanyaLebih = P.get("filter") === "lebih";
+      const modeProduk = P.get("produk");
+      filterProduk = modeProduk === "lebih" ? "lebih" : modeProduk === "kurang" ? "kurang" : "semua";
+      halamanProduk = 1;
+      if (!psrParam) {
+        psrAktif = null;
+        tampilView("viewPsr");
+        el("judulUtama").textContent = "Monitoring Insentif SC";
+        el("subJudul").textContent = "Pilih PSR untuk melihat outlet · " + LABEL_PERIODE;
+        setKembali(null);
+        renderPsr();
+      } else {
+        const psrObj = dataPeta.get(norm(psrParam)) || { nama: psrParam, outlet: new Map() };
+        psrAktif = psrObj;
+        if (!outletParam) {
+          tampilView("viewOutlet");
+          el("judulUtama").textContent = psrObj.nama;
+          el("subJudul").textContent = "Daftar outlet · " + LABEL_PERIODE + ", urut dari realisasi sales tertinggi";
+          setKembali(url({}), "Kembali ke daftar PSR");
+          renderOutlet(psrObj, hanyaLebih);
+        } else {
+          tampilView("viewDetail");
+          const outletObj = cariOutlet(psrObj, outletParam);
+          el("judulUtama").textContent = outletObj ? outletObj.nama : outletParam;
+          el("subJudul").textContent = psrObj.nama + " · " + LABEL_PERIODE;
+          const kembaliP = { psr: psrObj.nama };
+          if (hanyaLebih) kembaliP.filter = "lebih";
+          setKembali(url(kembaliP), "Kembali ke daftar outlet");
+          const dasarP = { psr: psrObj.nama, outlet: outletObj ? outletObj.asli : outletParam };
+          tautanProduk = {
+            semua: url(dasarP),
+            lebih: url({ ...dasarP, produk: "lebih" }),
+            kurang: url({ ...dasarP, produk: "kurang" })
+          };
+          if (outletObj) renderDetail(outletObj);
+          else {
+            outletAktif = null;
+            renderProduk();
+            const kosong = el("listProdukKosong");
+            kosong.textContent = "Outlet ini tidak ditemukan untuk periode " + LABEL_PERIODE + ".";
+            kosong.classList.remove("hidden");
+          }
+        }
+      }
+      aturTombolBulan();
+      if (window.lucide) lucide.createIcons();
+    }
+    const HEADER_SEMUA = ["NO","KODE OUTLET","NAMA OUTLET","KODE PRODUK","NAMA PRODUK","QTY ST / BULAN UB","ESTIMASI SALES / BLN (RP)","REALISASI UB","REALISASI SALES","STATUS"];
+    const HEADER_OUTLET = ["NO","KODE PRODUK","NAMA PRODUK","QTY ST / BULAN UB","ESTIMASI SALES / BLN (RP)","REALISASI UB","REALISASI SALES","STATUS"];
+    function unduhExcel(aoa, namaFileOut, namaSheet) {
+      if (window.XLSX) {
+        try {
+          const wb = XLSX.utils.book_new();
+          const ws = XLSX.utils.aoa_to_sheet(aoa);
+          ws["!cols"] = aoa[0].map((h) => ({ wch: h === "NAMA PRODUK" ? 50 : h === "NAMA OUTLET" ? 32 : Math.min(45, Math.max(10, String(h).length + 4)) }));
+          XLSX.utils.book_append_sheet(wb, ws, String(namaSheet).slice(0, 31));
+          XLSX.writeFile(wb, namaFileOut);
+          return;
+        } catch (e) { console.error(e); }
+      }
+      const csv = "\ufeff" + aoa.map((r) => r.map((c) => { const s = String(c == null ? "" : c); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(",")).join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = namaFileOut.replace(/\.xlsx$/i, ".csv");
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+    function eksporSemuaOutlet() {
+      if (!psrAktif) return;
+      const outlets = Array.from(psrAktif.outlet.values()).map(ringkasOutlet).sort(urutOutlet);
+      const aoa = [HEADER_SEMUA];
+      let no = 0;
+      for (const o of outlets) for (const p of o.produkList.slice().sort(urutProduk)) aoa.push([++no, o.kode || "", o.nama, p.kode || "", p.nama, p.qty, p.estimasi, p.realUb, p.realSales, statusTeks(p)]);
+      unduhExcel(aoa, "Insentif_SC_" + PERIODE + "_" + namaFile(psrAktif.nama) + ".xlsx", "Semua Outlet " + PERIODE);
+    }
+    function eksporOutletAktif() {
+      if (!outletAktif || !outletAktif.produkList.length) return;
+      const psrParam = bersih(new URLSearchParams(location.search).get("psr") || "");
+      const produk = outletAktif.produkList.slice().sort(urutProduk);
+      const aoa = [HEADER_OUTLET].concat(produk.map((p, i) => [i + 1, p.kode || "", p.nama, p.qty, p.estimasi, p.realUb, p.realSales, statusTeks(p)]));
+      unduhExcel(aoa, "Insentif_SC_" + PERIODE + "_" + namaFile(psrParam) + "_" + namaFile(outletAktif.nama) + ".xlsx", "Produk " + PERIODE);
+    }
+    // ---------- Klaim PDF / Excel ----------
+    function cocokDaftar(semua, target) {
+      const t = kunci(target);
+      if (!t) return [];
+      const tepat = semua.filter((x) => kunci(x.outlet) === t || kunci(x.kode) === t);
+      if (tepat.length) return tepat;
+      return semua.filter((x) => {
+        const a = kunci(x.outlet), b = kunci(x.kode);
+        if ((!a && !b) || t.length < 5) return false;
+        return a.indexOf(t) > -1 || t.indexOf(a) > -1 || (b && b.indexOf(t) > -1);
+      });
+    }
+    function ambilKlaim() {
+      const psrUrl = bersih(PARAM.get("psr") || "");
+      const outletUrl = bersih(PARAM.get("outlet") || "");
+      if (!outletUrl) return null;
+      const d = typeof SheetData !== "undefined" ? SheetData.get(KUNCI_INSENTIF) : null;
+      if (!d || d.status === "memuat" || !Array.isArray(d.rows) || !d.rows.length) return { error: "Data belum siap. Tunggu sebentar lalu coba lagi." };
+      const semua = [];
+      let psrNow = "", kodeNow = "", outletNow = "", kasirNow = "", satuanNow = "";
+      d.rows.forEach((r) => {
+        const p = bersih(r[K.psr]), k = bersih(r[K.kode]), o = bersih(r[K.outlet]), ks = bersih(r[K.kasir]), st = bersih(r[K.satuan]);
+        if (o) { if (norm(o) !== norm(outletNow)) { kodeNow = ""; kasirNow = ""; satuanNow = ""; } outletNow = o; }
+        if (p) psrNow = p;
+        if (k) kodeNow = k;
+        if (ks) kasirNow = ks;
+        if (st) satuanNow = st;
+        semua.push({ psr: psrNow, kode: kodeNow, outlet: outletNow, kasir: kasirNow, satuan: satuanNow,
+          kodeProduk: bersih(r[K.kodeProduk]), produk: bersih(r[K.produk]), periode: bersih(r[K.periode]),
+          qty: toNum(r[K.qty]), estimasi: toNum(r[K.estimasi]), realUb: toNum(r[K.realUb]),
+          realSales: toNum(r[K.realSales]), unit: toNum(r[K.unit]), harga: toNum(r[K.harga]) });
+      });
+      let kandidat = cocokDaftar(semua, outletUrl);
+      if (psrUrl) { const f = kandidat.filter((x) => norm(x.psr) === norm(psrUrl)); if (f.length) kandidat = f; }
+      const info = kandidat[0] || null;
+      const hitungKasir = {}; let kasir = "", max = 0;
+      kandidat.forEach((x) => { if (!x.kasir) return; hitungKasir[x.kasir] = (hitungKasir[x.kasir] || 0) + 1; if (hitungKasir[x.kasir] > max) { max = hitungKasir[x.kasir]; kasir = x.kasir; } });
+      let daftar = kandidat.filter((x) => x.periode === PERIODE);
+      const map = new Set();
+      daftar = daftar.filter((x) => { const key = (x.kodeProduk || x.produk).toUpperCase(); if (!key || map.has(key)) return false; map.add(key); return true; });
+      if (!daftar.length) return { error: "Produk outlet ini belum terbaca. Pastikan halaman detail outlet sudah terbuka dan datanya selesai dimuat, lalu coba lagi." };
+      const hijau = daftar.filter((x) => x.realUb > 0 && x.realUb >= x.qty);
+      let pakai = hijau.length ? hijau : daftar.filter((x) => x.realUb > 0);
+      if (!pakai.length) pakai = daftar;
+      pakai.sort((a, b) => b.realUb - a.realUb || b.qty - a.qty || a.produk.localeCompare(b.produk, "id"));
+      const namaOutlet = info ? info.outlet : outletUrl;
+      const kodeOutlet = info ? info.kode : "";
+      const namaPsr = info ? info.psr : psrUrl;
+      const namaKasir = kasir || namaPsr;
+      const baris = [];
+      pakai.forEach((x) => {
+        const boxes = x.realUb > 0 ? x.realUb : 0;
+        const unit = x.unit > 0 ? Math.round(x.unit) : Math.round(x.qty);
+        if (unit <= 0) return;
+        let harga = Math.round(x.harga);
+        if (!(harga > 0)) {
+          if (x.realUb > 0 && x.realSales > 0) harga = Math.round(x.realSales / x.realUb);
+          else if (unit > 0 && x.estimasi > 0) harga = Math.round(x.estimasi / unit);
+        }
+        const satuan = x.satuan || "Box";
+        const rand = buatRand(kunci(kodeOutlet) + "|" + kunci(namaOutlet) + "|" + kunci(x.kodeProduk || x.produk) + "|" + PERIODE);
+        const nBaris = boxes > 0 ? Math.min(8, Math.max(2, Math.round(boxes))) : 0;
+        const bagian = pecahQty10(unit, rand, nBaris);
+        const hari = pilihHari(bagian.length, rand);
+        bagian.forEach((qty, i) => { baris.push({ hari: hari[i], nama: x.produk, satuan, harga, qty, total: Math.round(harga * qty) }); });
+      });
+      if (!baris.length) return { error: "Tidak ada qty penjualan untuk outlet ini." };
+      baris.sort((a, b) => a.hari - b.hari || a.nama.localeCompare(b.nama, "id") || a.qty - b.qty);
+      const nomor = PREFIX_LAPORAN + String(5 + (hash32(kunci(kodeOutlet) + "|" + kunci(namaOutlet)) % 995)).padStart(3, "0");
+      return { psr: namaPsr, kasir: namaKasir, namaOutlet, kodeOutlet, nomor,
+        produk: baris.map((x, i) => ({ no: i + 1, tanggal: String(x.hari).padStart(2, "0") + "/" + BULAN_ANGKA + "/2026", nama: x.nama, satuan: x.satuan, harga: x.harga, qty: x.qty, total: x.total })) };
+    }
+    function buatHtmlKlaim(d) {
+      const isi = d.produk.map((p) => `<tr>
+        <td class="c">${p.no}</td><td class="c">${escHtml(p.tanggal)}</td><td>${escHtml(p.nama)}</td>
+        <td class="c">${escHtml(p.satuan)}</td><td class="r">${Math.round(p.harga).toLocaleString("id-ID")}</td>
+        <td class="r">${p.qty.toLocaleString("id-ID")}</td><td class="r">${Math.round(p.total).toLocaleString("id-ID")}</td>
+        <td>${escHtml(d.kasir)}</td></tr>`).join("");
+      let kosong = "";
+      for (let i = d.produk.length; i < 10; i++) kosong += '<tr><td class="c">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
+      const judul = "Klaim_Insentif_SC_" + PERIODE + "_" + namaFile(d.psr) + "_" + namaFile(d.namaOutlet);
+      return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>${escHtml(judul)}</title><style>
+        @page{size:A4 portrait;margin:0}html,body{margin:0;padding:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000;padding:14mm 12mm}
+        .kop div{margin:2px 0}.kop .l{display:inline-block;width:95px}
+        .tabel{width:100%;border-collapse:collapse;table-layout:fixed}
+        .tabel th,.tabel td{border:1px solid #000;padding:4px 5px;font-size:9pt;vertical-align:top;word-wrap:break-word}
+        .tabel th{background:#e6e6e6;text-align:center;font-weight:bold}
+        .tabel tr{page-break-inside:avoid}.tabel thead{display:table-header-group}
+        .c{text-align:center}.r{text-align:right}
+        .ttd{margin:40px auto 0 auto;width:260px;text-align:center;page-break-inside:avoid}
+        .ttd .label{margin-bottom:64px}.ttd .garis{width:220px;margin:0 auto;border-top:1px solid #000}.ttd .nama{margin-top:6px;font-weight:bold}
+      </style></head><body>
+        <div class="kop">
+          <div><span class="l">Nama Apotek</span>: <b>${escHtml(d.namaOutlet)}</b></div>
+          <div><span class="l">Kode PI</span>: <b>${escHtml(d.kodeOutlet || "-")}</b></div>
+          <div><span class="l">No. Laporan</span>: <b>${escHtml(d.nomor)}</b></div>
+          <div><span class="l">Periode</span>: <b>${LABEL_UNDUH}</b></div>
+        </div>
+        <table class="tabel"><thead><tr>
+          <th style="width:6%">No.</th><th style="width:13%">Tanggal Transaksi</th><th style="width:27%">Nama Produk</th>
+          <th style="width:8%">Satuan</th><th style="width:13%">Harga Jual (Rp)<br>per Satuan</th><th style="width:8%">Qty</th>
+          <th style="width:14%">Total Harga Jual (Rp)</th><th style="width:11%">Nama Kasir</th>
+        </tr></thead><tbody>${isi}${kosong}</tbody></table>
+        <div class="ttd"><div class="label">Dibuat oleh,</div><div class="garis"></div><div class="nama">${escHtml(d.kasir)}</div></div>
+      </body></html>`;
+    }
+    function unduhPdf() {
+      const d = ambilKlaim();
+      if (!d) return;
+      if (d.error) { alert(d.error); return; }
+      const w = window.open("", "_blank");
+      if (!w) { alert("Jendela cetak diblokir browser. Izinkan popup untuk halaman ini."); return; }
+      w.document.open(); w.document.write(buatHtmlKlaim(d)); w.document.close(); w.focus();
+      setTimeout(() => { try { w.print(); } catch (e) {} }, 500);
+    }
+    function unduhExcelKlaim() {
+      const d = ambilKlaim();
+      if (!d) return;
+      if (d.error) { alert(d.error); return; }
+      const aoa = [[], [], ["Nama Apotek", ": " + d.namaOutlet], ["Kode PI", ": " + (d.kodeOutlet || "")], ["No. Laporan", ": " + d.nomor], ["Periode", ": " + LABEL_UNDUH], [],
+        ["No.", "Tanggal Transaksi", "Nama Produk", "Satuan", "Harga Jual (Rp) per Satuan", "Qty", "Total Harga Jual (Rp)", "Nama Kasir"]];
+      d.produk.forEach((p) => aoa.push([p.no, p.tanggal, p.nama, p.satuan, p.harga, p.qty, p.total, d.kasir]));
+      aoa.push([], ["", "", "", "Dibuat oleh,", "", "", "", ""], [], [], ["", "", "", "____________________", "", "", "", ""], ["", "", "", d.kasir, "", "", "", ""]);
+      const nama = "Klaim_Insentif_SC_" + PERIODE + "_" + namaFile(d.psr) + "_" + namaFile(d.namaOutlet);
+      if (typeof XLSX === "undefined") {
+        const csv = aoa.map((row) => row.map((v) => { const s = String(v == null ? "" : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(",")).join("\r\n");
+        const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = nama + ".csv";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        return;
+      }
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws["!cols"] = [{ wch: 6 }, { wch: 16 }, { wch: 40 }, { wch: 10 }, { wch: 22 }, { wch: 10 }, { wch: 22 }, { wch: 24 }];
+      d.produk.forEach((p, i) => { [4, 5, 6].forEach((c) => { const cell = XLSX.utils.encode_cell({ r: 8 + i, c }); if (ws[cell] && ws[cell].t === "n") ws[cell].z = "#,##0"; }); });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Klaim");
+      XLSX.writeFile(wb, nama + ".xlsx");
+    }
+    function pasangTombolKlaim() {
+      const vd = el("viewDetail");
+      if (!vd || vd.classList.contains("hidden")) {
+        const lama = el("klaimBarV2"); if (lama) lama.remove();
+        return;
+      }
+      if (el("klaimBarV2")) return;
+      let jangkar = el("insTambahanDetail");
+      if (!jangkar) {
+        const els = ["tQty","tEstimasi","tRealUb","tRealSales"].map((id) => el(id)).filter(Boolean);
+        if (els.length >= 2) { let n = els[0]; while (n && !els.every((e) => n.contains(e))) n = n.parentElement; if (n && n !== vd) jangkar = n; }
+      }
+      if (!jangkar || !jangkar.parentElement) return;
+      const bar = document.createElement("div");
+      bar.id = "klaimBarV2";
+      bar.className = "mt-3 flex flex-wrap items-center gap-2";
+      bar.innerHTML = '<button type="button" data-klaim="pdf" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"><i data-lucide="file-text" class="h-4 w-4 text-rose-500"></i> Download PDF</button>'
+        + '<button type="button" data-klaim="xls" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"><i data-lucide="file-spreadsheet" class="h-4 w-4 text-emerald-600"></i> Download Excel</button>';
+      bar.addEventListener("click", (e) => {
+        let t = e.target;
+        while (t && t !== bar && !(t.getAttribute && t.getAttribute("data-klaim"))) t = t.parentElement;
+        if (!t || t === bar) return;
+        e.preventDefault();
+        if (t.getAttribute("data-klaim") === "pdf") unduhPdf(); else unduhExcelKlaim();
+      });
+      jangkar.insertAdjacentElement("afterend", bar);
+      if (window.lucide) lucide.createIcons();
+    }
+    function bukaMenu() { el("navOverlay").classList.remove("hidden"); el("navDrawer").classList.remove("translate-x-full"); }
+    function tutupMenu() { el("navOverlay").classList.add("hidden"); el("navDrawer").classList.add("translate-x-full"); }
+    function render() {
+      const dPsr = SheetData.get(KUNCI_PSR);
+      dataPsr = siap(dPsr) ? ambilNamaPsr(dPsr) : [];
+      const dIns = SheetData.get(KUNCI_INSENTIF);
+      if (dIns.status === "kosong") return tampilPesan("Link insentifSc belum diisi di sheet.js.", "error");
+      if (dIns.status === "error") return tampilPesan("Data insentifSc gagal dimuat. Pastikan tab sudah dipublish sebagai CSV.", "error");
+      if (!siap(dIns)) return tampilPesan("Memuat data insentif…");
+      if (!dIns.rows || !dIns.rows.length) return tampilPesan("Data insentifSc kosong.", "error");
+      tampilPesan("");
+      dataPeta = olahInsentif(dIns);
+      bangunPetaInsentif(dIns);
+      atur();
+    }
+    el("cariPsr").addEventListener("input", renderPsr);
+    el("produkPrev").addEventListener("click", () => { if (halamanProduk > 1) { halamanProduk--; renderProduk(); } });
+    el("produkNext").addEventListener("click", () => { halamanProduk++; renderProduk(); });
+    el("btnExportOutlet").addEventListener("click", eksporSemuaOutlet);
+    el("btnExportProduk").addEventListener("click", eksporOutletAktif);
+    el("navToggle").addEventListener("click", bukaMenu);
+    el("navClose").addEventListener("click", tutupMenu);
+    el("navOverlay").addEventListener("click", tutupMenu);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") tutupMenu(); });
+    SheetData.onUpdate(render);
+    render();
+    if (window.lucide) lucide.createIcons();
+  })();
+  </script>
+  <script>
+/* PERBAIKAN: ganti bulan di halaman Daftar Outlet tetap di PSR yang sama */
+(function () {
+  function alamat(desember) {
+    var p = new URLSearchParams(location.search);
+    p.delete("outlet");
+    if (desember) p.set("periode", "202612");
+    else p.delete("periode");
+    var s = p.toString();
+    return "monitoring-insentif-sc.html" + (s ? "?" + s : "");
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var btn = t.closest("#outBtnNov, #outBtnDes");
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.location.href = alamat(btn.id === "outBtnDes");
+  }, true);
+})();
+</script>
+</body>
+</html>
