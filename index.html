@@ -9,11 +9,9 @@
   <meta name="apple-mobile-web-app-title" content="SFA Tangerang" />
   <meta name="description" content="SFA Sales Monitoring Dashboard — Tim Tangerang, Rizky Daniel." />
   <title>SFA Sales Monitoring Dashboard · Tim Tangerang</title>
-
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -34,24 +32,20 @@
       }
     };
   </script>
-
   <style>
     html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
     body { min-height: 100dvh; font-feature-settings: "cv11", "ss01"; }
-
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(14px); }
       to   { opacity: 1; transform: translateY(0); }
     }
     .anim-in { animation: fadeUp .45s cubic-bezier(.22,.9,.28,1) both; }
-
     @keyframes drift {
       0%, 100% { transform: translate(0, 0); }
       50%      { transform: translate(18px, 26px); }
     }
     .blob-a { animation: drift 14s ease-in-out infinite; }
     .blob-b { animation: drift 18s ease-in-out infinite reverse; }
-
     /* Chip periode & metrik (gelap) */
     .chip { transition: background-color .2s ease, color .2s ease, box-shadow .2s ease; }
     .chip-dark { color: rgba(255,255,255,.5); }
@@ -61,20 +55,16 @@
       color: #1B3178;
       box-shadow: 0 6px 14px -8px rgba(0,0,0,.6);
     }
-
     /* Chip filter sales (terang) */
     .chip-light { background: #fff; color: #64748b; box-shadow: inset 0 0 0 1px rgba(15,23,42,.08); transition: all .2s ease; }
     .chip-light[data-active="true"] { background: #234CE0; color: #fff; box-shadow: 0 8px 18px -10px rgba(35,76,224,.9); }
-
     /* Cincin & garis grafik */
     .ring-bar { transition: stroke-dashoffset 1.2s cubic-bezier(.22,.9,.28,1); }
     .line-draw { transition: stroke-dashoffset 1.2s ease; }
     .bar-fill { transition: width 1s cubic-bezier(.22,.9,.28,1); }
-
     /* Efek hover kartu */
     .hover-lift { transition: transform .25s ease, box-shadow .25s ease; }
     .hover-lift:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba(11,18,32,.45); }
-
     /* Ripple */
     .ripple { position: relative; overflow: hidden; }
     .ripple-dot {
@@ -85,11 +75,9 @@
     }
     .ripple-dot.ripple-light { background: rgba(35,76,224,.18); }
     @keyframes rip { to { transform: scale(1); opacity: 0; } }
-
     /* Putar ikon saat memuat */
     .spinning svg { animation: spin .8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
-
     /* Toast */
     #toast {
       opacity: 0;
@@ -97,7 +85,6 @@
       transition: opacity .28s ease, transform .32s cubic-bezier(.22,.9,.28,1);
     }
     #toast.show { opacity: 1; transform: translate(-50%, 0); }
-
     /* Indikator tarik untuk memperbarui */
     #ptr {
       position: fixed; top: 14px; left: 50%;
@@ -105,33 +92,26 @@
       transition: transform .25s ease, opacity .25s ease;
       z-index: 60;
     }
-
     @media (prefers-reduced-motion: reduce) {
       * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
     }
   </style>
 </head>
-
 <body class="bg-[#EEF2F8] font-sans text-ink-900 antialiased selection:bg-brand-200 selection:text-ink-950">
-
   <!-- Latar dekoratif -->
   <div aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
     <div class="blob-a absolute -top-40 left-1/2 h-[440px] w-[440px] -translate-x-1/2 rounded-full bg-brand-300/30 blur-[110px]"></div>
     <div class="blob-b absolute -bottom-32 -right-24 h-[340px] w-[340px] rounded-full bg-emerald-300/25 blur-[100px]"></div>
     <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,.95),transparent_62%)]"></div>
   </div>
-
   <!-- Indikator tarik untuk memperbarui (HP) -->
   <div id="ptr" aria-hidden="true" class="grid h-10 w-10 place-items-center rounded-full bg-white text-brand-600 shadow-lg ring-1 ring-slate-900/5">
     <i data-lucide="refresh-cw" class="h-4 w-4"></i>
   </div>
-
   <div class="mx-auto w-full max-w-[480px] px-4 sm:px-6"
        style="padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(26px, env(safe-area-inset-bottom));">
-
     <!-- ============================ BERANDA ============================ -->
     <div id="viewLanding" class="anim-in">
-
       <header class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <div class="relative grid h-10 w-10 place-items-center rounded-[14px] bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 shadow-[0_12px_24px_-10px_rgba(35,76,224,.85)]">
@@ -144,7 +124,6 @@
           </div>
         </div>
       </header>
-
       <!-- Hero -->
       <section class="mt-7">
         <div class="inline-flex items-center gap-2 rounded-full border border-white bg-white/70 py-1 pl-2 pr-3 shadow-sm backdrop-blur">
@@ -154,14 +133,12 @@
           </span>
           <span class="text-[10px] font-extrabold uppercase tracking-[0.1em] text-emerald-700">Sistem siap</span>
         </div>
-
         <p id="greet" class="mt-3.5 text-[12.5px] font-bold text-brand-600">Selamat datang</p>
         <h1 class="mt-1 text-[29px] font-extrabold leading-[1.1] tracking-[-0.025em] text-ink-950 sm:text-[33px]">
           SFA Sales
           <span class="bg-gradient-to-r from-brand-700 via-brand-500 to-brand-400 bg-clip-text text-transparent">Monitoring</span>
           Dashboard
         </h1>
-
         <div class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12.5px] font-medium text-slate-500">
           <span class="inline-flex items-center gap-1.5 rounded-lg bg-white/80 px-2 py-1 ring-1 ring-slate-900/5">
             <i data-lucide="users" class="h-3.5 w-3.5 text-brand-600"></i>
@@ -171,8 +148,7 @@
           <span class="font-extrabold text-ink-800">Rizky Daniel</span>
         </div>
       </section>
-
-      <!-- Kartu utama: total sales 202601 s/d 202611 -->
+      <!-- Kartu utama: total sales 202601 s/d 202612 -->
 <section id="mainCard" class="mx-4 mt-4 rounded-3xl bg-white p-5 shadow-sm">
   <div class="flex items-start justify-between gap-4">
     <div class="min-w-0">
@@ -190,7 +166,6 @@
       <span id="ringText" class="absolute inset-0 flex items-center justify-center text-sm font-bold text-slate-800">0%</span>
     </div>
   </div>
-
   <div class="mt-4 flex items-center gap-2">
     <button id="btnBulanPrev" type="button"
             class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-lg text-slate-600 disabled:opacity-30">‹</button>
@@ -198,14 +173,12 @@
     <button id="btnBulanNext" type="button"
             class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-lg text-slate-600 disabled:opacity-30">›</button>
   </div>
-
   <div class="mt-5 flex items-center justify-between">
     <p class="text-sm font-bold text-slate-800">Total Sales 6 Bulan</p>
     <span id="chartBadge" class="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-600">Total sales</span>
   </div>
   <div id="barWrap" class="mt-3 flex h-24 items-end gap-2"></div>
   <div id="barLabels" class="mt-2 flex gap-2 text-center text-[10px] font-medium text-slate-500"></div>
-
   <div class="mt-4 grid grid-cols-3 gap-2">
     <div class="rounded-2xl bg-slate-50 p-3">
       <p class="text-[10px] font-semibold text-slate-500">Bulan Dipilih</p>
@@ -220,8 +193,18 @@
       <p id="sumMax" class="mt-1 truncate text-[11px] font-bold text-slate-800">-</p>
     </div>
   </div>
+  <!-- Dua kartu outlet insentif (tampil hanya untuk November & Desember 2026) -->
+  <div id="insOutletRow" class="mt-2 grid grid-cols-2 gap-2">
+    <div class="rounded-2xl bg-slate-50 p-3">
+      <p class="text-[10px] font-semibold text-slate-500">Outlet Insentif Melebihi 100 Ribu</p>
+      <p id="insOutletAtas" class="mt-1 break-words text-xs font-bold leading-snug text-slate-800">–</p>
+    </div>
+    <div class="rounded-2xl bg-slate-50 p-3">
+      <p class="text-[10px] font-semibold text-slate-500">Outlet Insentif 10 Ribu – 100 Ribu</p>
+      <p id="insOutletTengah" class="mt-1 break-words text-xs font-bold leading-snug text-slate-800">–</p>
+    </div>
+  </div>
 </section>
-
       <!-- Sapaan + status -->
       <section class="mt-4 rounded-[24px] border border-white bg-white p-4 shadow-[0_14px_34px_-22px_rgba(11,18,32,.4)]">
         <div class="flex items-start gap-3">
@@ -235,7 +218,6 @@
             </p>
           </div>
         </div>
-
         <div class="mt-3.5 space-y-2">
           <div id="dbCard" class="flex items-center justify-between gap-3 rounded-2xl bg-amber-50/80 px-3 py-2.5 ring-1 ring-inset ring-amber-100">
             <div class="flex min-w-0 items-center gap-2">
@@ -247,7 +229,6 @@
             </div>
             <span id="dbBadge" class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-500/15 px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide text-amber-700">Memuat</span>
           </div>
-
           <div class="flex items-center justify-between gap-3 rounded-2xl bg-emerald-50/80 px-3 py-2.5 ring-1 ring-inset ring-emerald-500/15">
             <div class="flex min-w-0 items-center gap-2">
               <i data-lucide="shield-check" class="h-4 w-4 shrink-0 text-emerald-600"></i>
@@ -261,7 +242,6 @@
             </span>
           </div>
         </div>
-
         <div class="mt-3 flex items-center justify-between gap-2 text-[10.5px] text-slate-400">
           <span>Diperbarui <span id="updatedText" class="font-bold text-slate-500">-</span></span>
           <button id="btnRefresh" type="button"
@@ -270,7 +250,6 @@
           </button>
         </div>
       </section>
-
       <footer class="mt-6">
         <div class="flex items-center justify-between gap-3 rounded-2xl border border-white/70 bg-white/60 px-3.5 py-2.5 backdrop-blur">
           <p class="text-[10px] font-semibold leading-snug text-slate-400">© 2025 SFA Internal · Tim Tangerang</p>
@@ -280,10 +259,8 @@
         </div>
       </footer>
     </div>
-
     <!-- ============================ DASHBOARD ============================ -->
     <div id="viewDashboard" class="hidden">
-
       <header class="flex items-center justify-between gap-2">
         <button id="btnBack" type="button" aria-label="Kembali ke beranda"
                 class="ripple grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-white text-ink-800 shadow-sm ring-1 ring-slate-900/5 transition hover:bg-slate-50 active:scale-95">
@@ -295,7 +272,6 @@
         </div>
         <span class="w-10 shrink-0"></span>
       </header>
-
       <section class="relative mt-4 overflow-hidden rounded-[24px] bg-ink-950 p-4 shadow-[0_22px_44px_-24px_rgba(7,11,20,.9)]">
         <div aria-hidden="true" class="blob-a pointer-events-none absolute -right-12 -top-14 h-36 w-36 rounded-full bg-brand-500/35 blur-[44px]"></div>
         <div aria-hidden="true" class="blob-b pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-emerald-500/20 blur-[46px]"></div>
@@ -308,7 +284,6 @@
           </div>
         </div>
       </section>
-
       <div class="mt-3 grid grid-cols-2 gap-2.5">
         <div class="hover-lift rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-900/5">
           <div class="flex items-center justify-between">
@@ -318,7 +293,6 @@
           <p id="dashKunjungan" class="mt-1.5 text-[22px] font-extrabold leading-none tracking-tight text-ink-900">-</p>
           <p id="dashKunjunganSub" class="mt-1 text-[10px] font-bold text-slate-400">Memuat...</p>
         </div>
-
         <div class="hover-lift rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-900/5">
           <div class="flex items-center justify-between">
             <p class="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400">Order</p>
@@ -327,7 +301,6 @@
           <p id="dashOrder" class="mt-1.5 text-[22px] font-extrabold leading-none tracking-tight text-ink-900">-</p>
           <p id="dashOrderSub" class="mt-1 text-[10px] font-bold text-slate-400">Memuat...</p>
         </div>
-
         <div class="hover-lift rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-900/5">
           <div class="flex items-center justify-between">
             <p class="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400">Toko Aktif</p>
@@ -336,7 +309,6 @@
           <p id="dashToko" class="mt-1.5 text-[22px] font-extrabold leading-none tracking-tight text-ink-900">-</p>
           <p id="dashTokoSub" class="mt-1 text-[10px] font-bold text-slate-400">Memuat...</p>
         </div>
-
         <div class="hover-lift rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-900/5">
           <div class="flex items-center justify-between">
             <p class="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400">Target</p>
@@ -348,7 +320,6 @@
           </div>
         </div>
       </div>
-
       <!-- Peringkat sales -->
       <div class="mt-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-900/5">
         <div class="flex items-center justify-between">
@@ -357,7 +328,6 @@
         </div>
         <ul id="rankList" class="mt-3 space-y-3"></ul>
       </div>
-
       <!-- Aktivitas + filter sales -->
       <div class="mt-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-900/5">
         <div class="flex items-center justify-between">
@@ -367,7 +337,6 @@
         <div id="salesFilter" class="mt-2.5 flex gap-1.5 overflow-x-auto pb-1" style="scrollbar-width: none;"></div>
         <ul id="aktivitasList" class="mt-3 space-y-2"></ul>
       </div>
-
       <div class="mt-3 flex gap-2.5">
         <button id="btnBack2" type="button"
                 class="ripple flex flex-1 items-center justify-center gap-2 rounded-xl bg-ink-900 px-3 py-3 text-[12px] font-extrabold text-white shadow-[0_14px_28px_-16px_rgba(11,18,32,.9)] transition hover:bg-ink-800 active:scale-[.98]">
@@ -375,7 +344,6 @@
           Kembali ke Beranda
         </button>
       </div>
-
       <footer class="mt-6">
         <div class="flex items-center justify-between gap-3 rounded-2xl border border-white/70 bg-white/60 px-3.5 py-2.5 backdrop-blur">
           <p id="dashFooterInfo" class="text-[10px] font-semibold leading-snug text-slate-400">Memuat data...</p>
@@ -386,7 +354,6 @@
       </footer>
     </div>
   </div>
-
   <!-- Toast -->
   <div id="toast" role="status" aria-live="polite"
        class="pointer-events-none fixed left-1/2 z-50 w-[calc(100%-2rem)] max-w-[420px]"
@@ -398,16 +365,13 @@
       <p id="toastText" class="text-[11.5px] font-semibold leading-snug text-white">Berhasil</p>
     </div>
   </div>
-
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <script src="sheet.js"></script>
   <script>
     (function () {
       'use strict';
-
       /* ===================== PENGATURAN ===================== */
       const SUMBER = "utama";
-
       const KOLOM = {
         tanggal: "Tanggal",
         toko: "Toko",
@@ -416,11 +380,9 @@
         target: "Target",
         realisasi: "Realisasi"
       };
-
       const DEMO_VALUES = [42, 47, 40, 55, 51, 63, 60, 68, 64, 72, 70, 78, 74, 82];
       const W = 320, H = 96, PAD = 10;
       const C = 2 * Math.PI * 34;
-
       /* ===================== HELPER ===================== */
       const $ = (id) => document.getElementById(id);
       const qsa = (s) => document.querySelectorAll(s);
@@ -434,13 +396,11 @@
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
       const haptik = (ms) => { if (navigator.vibrate) navigator.vibrate(ms); };
-
       const angkaId = (n) => Math.round(n).toLocaleString('id-ID');
       const f1 = (n) => n.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
       const rupiahJt = (n) => "Rp " + (n / 1000000).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " jt";
       const rupiahAuto = (n) => n >= 1000000 ? rupiahJt(n) : "Rp " + Math.round(n).toLocaleString("id-ID");
       const jam = (d) => d ? d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "-";
-
       function ambil(obj, nama) {
         const kunci = Object.keys(obj).find((k) => k.trim().toLowerCase() === nama.toLowerCase());
         return kunci ? String(obj[kunci]).trim() : "";
@@ -448,7 +408,6 @@
       function adaKolom(data, nama) {
         return data.header.some((h) => h.trim().toLowerCase() === nama.toLowerCase());
       }
-
       /* ===================== ANIMASI ANGKA ===================== */
       function animasi(el, to, f = angkaId, dur = 900) {
         const from = parseFloat(el.dataset.val || "0") || 0;
@@ -472,7 +431,6 @@
         }
         animasi(el, v, f);
       }
-
       /* ===================== TOAST ===================== */
       let toastTimer = null;
       function toast(msg) {
@@ -481,7 +439,6 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3000);
       }
-
       /* ===================== RIPPLE ===================== */
       document.addEventListener('pointerdown', (e) => {
         const host = e.target.closest('.ripple');
@@ -495,7 +452,6 @@
         host.appendChild(s);
         s.addEventListener('animationend', () => s.remove());
       });
-
       /* ===================== SAPAAN & WAKTU ===================== */
       function setSapaan() {
         const h = new Date().getHours();
@@ -503,7 +459,6 @@
         setText('greet', g + ", Tim Tangerang");
       }
       setSapaan();
-
       let lastUpdate = null;
       function rel(d) {
         const s = Math.floor((Date.now() - d) / 1000);
@@ -518,10 +473,8 @@
         setText('updatedText', lastUpdate ? rel(lastUpdate) : "belum pernah");
       }
       setInterval(tampilWaktu, 30000);
-
       /* ===================== NAVIGASI ===================== */
       let dashboardPushed = false;
-
       function renderView(view) {
         const isDash = view === 'dashboard';
         const tampil = isDash ? $('viewDashboard') : $('viewLanding');
@@ -538,7 +491,6 @@
           }).format(new Date());
         }
       }
-
       function goDashboard() {
         try { history.pushState({ view: 'dashboard' }, ''); dashboardPushed = true; }
         catch (e) { dashboardPushed = false; }
@@ -549,22 +501,19 @@
         if (dashboardPushed) history.back();
         else renderView('landing');
       }
-
       $('btnBack').addEventListener('click', goLanding);
       $('btnBack2').addEventListener('click', goLanding);
       qsa('[data-goto]').forEach((b) => b.addEventListener('click', goDashboard));
-
       window.addEventListener('popstate', (e) => {
         const view = e.state && e.state.view === 'dashboard' ? 'dashboard' : 'landing';
         dashboardPushed = view === 'dashboard';
         renderView(view);
       });
       try { history.replaceState({ view: 'landing' }, ''); } catch (e) {}
-
       /* ===================== EFEK CAHAYA KARTU UTAMA ===================== */
       const mainCard = $('mainCard');
       const shine = $('shine');
-      if (!reduceMotion && window.matchMedia('(hover: hover)').matches) {
+      if (mainCard && shine && !reduceMotion && window.matchMedia('(hover: hover)').matches) {
         mainCard.addEventListener('pointerenter', () => { shine.style.opacity = 1; });
         mainCard.addEventListener('pointermove', (e) => {
           const r = mainCard.getBoundingClientRect();
@@ -573,7 +522,6 @@
         });
         mainCard.addEventListener('pointerleave', () => { shine.style.opacity = 0; });
       }
-
       /* ===================== STATUS DATABASE ===================== */
       const GAYA_DB = {
         ok: {
@@ -597,7 +545,6 @@
           label: "Belum diisi"
         }
       };
-
       function tampilStatus(data) {
         let gaya, sub;
         switch (data.status) {
@@ -628,7 +575,6 @@
         badge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-current"></span> ' + g.label;
         setText('dbSub', sub);
       }
-
       /* ===================== REFRESH MANUAL & TARIK ===================== */
       let memuat = false;
       function setMemuat(on) {
@@ -646,7 +592,6 @@
         SheetData.refresh().catch(() => {}).finally(() => setMemuat(false));
       }
       $('btnRefresh').addEventListener('click', refreshManual);
-
       let y0 = null, dy = 0;
       const ptr = $('ptr');
       document.addEventListener('touchstart', (e) => {
@@ -668,68 +613,61 @@
         if (cukup) refreshManual();
         else { ptr.style.transform = ''; ptr.style.opacity = ''; }
       });
-
-                  /* ===================== TOTAL SALES (BALOK) ===================== */
-const BULAN_SELESAI = "202611";
+      /* ===================== TOTAL SALES (BALOK) ===================== */
+const BULAN_SELESAI = "202612";
 const JUMLAH_TAMPIL = 6;      // jumlah balok yang tampil sekaligus
 const BARIS_TOTAL = 361;      // baris total di spreadsheet (M361 s/d W361)
 const TINGGI_BALOK = 96;      // tinggi maksimal balok (px)
-
 const NAMA_BULAN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 const NAMA_BULAN_PANJANG = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
-
-// 202601 s/d 202611
+// 202601 s/d 202612
 const DAFTAR_BULAN = [];
-for (let n = 1; n <= 11; n++) DAFTAR_BULAN.push("2026" + String(n).padStart(2, "0"));
-
+for (let n = 1; n <= 12; n++) DAFTAR_BULAN.push("2026" + String(n).padStart(2, "0"));
+// angka Desember yang ditanam (baris TOTAL tab Desember: J17 + K17)
+const TOTAL_BULAN_TERTANAM = { "202612": 42513964 };
 // state pilihan
 let bulanAktif = null;                                 // null = otomatis (bulan terakhir yang ada datanya)
-let awalJendela = DAFTAR_BULAN.length - JUMLAH_TAMPIL; // jendela awal: Jun 26 s/d Nov 26
-
+let awalJendela = DAFTAR_BULAN.length - JUMLAH_TAMPIL; // jendela awal: Jul 26 s/d Des 26
 function labelPendek(kode) {
   return NAMA_BULAN[Number(kode.slice(4)) - 1] + " " + kode.slice(2, 4);
 }
-
 function labelPanjang(kode) {
   return NAMA_BULAN_PANJANG[Number(kode.slice(4)) - 1] + " 20" + kode.slice(2, 4);
 }
-
 function rupiahPenuh(n) {
   return "Rp " + Math.round(n).toLocaleString("id-ID");
 }
-
 function angka(v) {
   if (v === undefined || v === null || v === "") return 0;
   return SheetData.toNumber(v);
 }
-
 function totalBulan(total, kode) {
   return total ? angka(total[kode]) : 0;
 }
-
 function adaTotal(data) {
   return !!data.total && DAFTAR_BULAN.some(k => totalBulan(data.total, k) > 0);
 }
-
 function nilaiBulan(data, kode) {
-  if (adaTotal(data)) return totalBulan(data.total, kode);
+  if (adaTotal(data)) {
+    const dariSheet = totalBulan(data.total, kode);
+    if (dariSheet > 0) return dariSheet;
+    if (TOTAL_BULAN_TERTANAM[kode] !== undefined) return TOTAL_BULAN_TERTANAM[kode];
+    return 0;
+  }
+  if (TOTAL_BULAN_TERTANAM[kode] !== undefined) return TOTAL_BULAN_TERTANAM[kode];
   return DEMO_VALUES[DAFTAR_BULAN.indexOf(kode)] || 0;
 }
-
 function cariBarisTotal(objects) {
   const adaAngka = r => !!r && DAFTAR_BULAN.some(k => angka(r[k]) > 0);
-
   // 1) posisi baris 361 (indeks 359)
   const posisi = objects[BARIS_TOTAL - 2];
   if (adaAngka(posisi)) return posisi;
-
   // 2) cadangan: baris tanpa nama PSR dan nama outlet, tapi punya angka bulan (ambil yang paling bawah)
   const kosongNama = r =>
     !String(r["NAMA PSR"] || "").trim() && !String(r["NAMA OUTLET"] || "").trim();
   const kandidat = objects.filter(r => kosongNama(r) && adaAngka(r));
   return kandidat.length ? kandidat[kandidat.length - 1] : null;
 }
-
 function ambilData() {
   const d = SheetData.get(SUMBER);
   const objects = d.objects || [];
@@ -738,15 +676,12 @@ function ambilData() {
   const tanpaTotal = objects.filter(r => r !== total);
   return { ...d, objects: tanpaTotal, total };
 }
-
 function maksAwal() {
   return DAFTAR_BULAN.length - JUMLAH_TAMPIL;
 }
-
 function batasi(n, min, max) {
   return Math.min(Math.max(n, min), max);
 }
-
 function bulanTampil(data) {
   if (bulanAktif) return bulanAktif;
   for (let i = DAFTAR_BULAN.length - 1; i >= 0; i--) {
@@ -754,7 +689,6 @@ function bulanTampil(data) {
   }
   return BULAN_SELESAI;
 }
-
 function gambarStrip(bulan) {
   const wrap = document.getElementById("bulanStrip");
   if (!wrap) return;
@@ -770,37 +704,31 @@ function gambarStrip(bulan) {
     wrap.appendChild(chip);
   });
 }
-
 function gambarGrafik(data) {
   const bulan = bulanTampil(data);
   const ada = adaTotal(data);
   const jendela = DAFTAR_BULAN.slice(awalJendela, awalJendela + JUMLAH_TAMPIL);
   const nilai = jendela.map(k => nilaiBulan(data, k));
   const maks = Math.max(1, ...nilai);
-
   const wrap = document.getElementById("barWrap");
   if (wrap) {
     wrap.innerHTML = "";
     jendela.forEach((kode, i) => {
       const v = nilai[i];
       const tinggi = v > 0 ? Math.max(6, Math.round((v / maks) * TINGGI_BALOK)) : 2;
-
       const kolom = document.createElement("button");
       kolom.type = "button";
       kolom.title = labelPanjang(kode) + ": " + (ada ? rupiahPenuh(v) : "contoh");
       kolom.className = "flex h-full flex-1 flex-col items-center justify-end";
-
       const balok = document.createElement("div");
       balok.className = "w-full max-w-[28px] rounded-t-md transition-all duration-500 " +
         (kode === bulan ? "bg-indigo-600" : "bg-indigo-200");
       balok.style.height = tinggi + "px";
-
       kolom.appendChild(balok);
       kolom.addEventListener("click", () => pilihBulan(kode));
       wrap.appendChild(kolom);
     });
   }
-
   const labels = document.getElementById("barLabels");
   if (labels) {
     labels.innerHTML = "";
@@ -811,23 +739,18 @@ function gambarGrafik(data) {
       labels.appendChild(d);
     });
   }
-
   const badge = document.getElementById("chartBadge");
   if (badge) badge.textContent = ada ? "Total sales" : "Contoh";
-
   const prev = document.getElementById("btnBulanPrev");
   const next = document.getElementById("btnBulanNext");
   if (prev) prev.disabled = awalJendela <= 0;
   if (next) next.disabled = awalJendela >= maksAwal();
-
   gambarStrip(bulan);
 }
-
 function geserJendela(arah) {
   awalJendela = batasi(awalJendela + arah, 0, maksAwal());
   if (lastData) gambarGrafik(lastData);
 }
-
 function pilihBulan(kode) {
   bulanAktif = kode;
   // grafik berpusat di bulan yang dipilih (jika memungkinkan)
@@ -837,8 +760,8 @@ function pilihBulan(kode) {
     renderRingkas(lastData);
     gambarGrafik(lastData);
   }
-  // popup hanya terbuka saat Nov 26 dipilih
-  if (kode === BULAN_DETAIL) bukaPopupDetail();
+  // popup hanya terbuka saat Nov 26 atau Des 26 dipilih
+  if (BULAN_DETAIL.indexOf(kode) !== -1) bukaPopupDetail(kode);
   else tutupPopupDetail();
 }
       /* ===================== PERINGKAT SALES ===================== */
@@ -847,7 +770,6 @@ function pilihBulan(kode) {
         "bg-slate-200 text-slate-600",
         "bg-orange-100 text-orange-700"
       ];
-
       function renderPeringkat(data) {
         const list = $('rankList');
         list.innerHTML = "";
@@ -875,30 +797,25 @@ function pilihBulan(kode) {
           );
           head.append(kiri, buat('span', 'shrink-0 text-[10.5px] font-extrabold text-ink-700',
             pakaiNilai ? rupiahAuto(v) : angkaId(v) + " kunjungan"));
-
           const bar = buat('div', 'h-1.5 w-full overflow-hidden rounded-full bg-slate-100');
           const isi = buat('div', 'bar-fill h-full rounded-full bg-gradient-to-r from-brand-500 to-emerald-400');
           isi.style.width = '0%';
           bar.appendChild(isi);
           li.append(head, bar);
           list.appendChild(li);
-
           requestAnimationFrame(() => requestAnimationFrame(() => {
             isi.style.width = (v / maks * 100) + '%';
           }));
         });
       }
-
       /* ===================== FILTER & AKTIVITAS ===================== */
       let salesAktif = "Semua";
       let lastData = { objects: [], header: [], status: 'kosong', updatedAt: null };
-
       function renderFilterSales(data) {
         const wadah = $('salesFilter');
         const daftar = [...new Set(data.objects.map((r) => ambil(r, KOLOM.sales)).filter(Boolean))]
           .sort().slice(0, 8);
         if (salesAktif !== "Semua" && !daftar.includes(salesAktif)) salesAktif = "Semua";
-
         wadah.innerHTML = "";
         ["Semua", ...daftar].forEach((nama) => {
           const b = buat('button', 'chip-light ripple shrink-0 rounded-full px-3 py-1.5 text-[10.5px] font-extrabold', nama);
@@ -913,38 +830,29 @@ function pilihBulan(kode) {
           wadah.appendChild(b);
         });
       }
-
       function renderAktivitas(data) {
         const ul = $('aktivitasList');
         ul.innerHTML = "";
-
         let rows = data.objects;
         if (salesAktif !== "Semua") rows = rows.filter((r) => ambil(r, KOLOM.sales) === salesAktif);
         const terbaru = rows.slice(-5).reverse();
-
         if (!terbaru.length) {
           ul.appendChild(buat('li', 'text-[11px] text-slate-400',
             data.objects.length ? 'Tidak ada aktivitas untuk sales ini.' : 'Belum ada data.'));
           return;
         }
-
         terbaru.forEach((r) => {
           const nilai = SheetData.toNumber(ambil(r, KOLOM.nilai));
           const toko = ambil(r, KOLOM.toko) || '(tanpa nama toko)';
           const sub = [ambil(r, KOLOM.sales), ambil(r, KOLOM.tanggal)].filter(Boolean).join(' · ') || '-';
-
           const li = buat('li', 'flex cursor-pointer items-center gap-2.5 rounded-xl p-1.5 transition hover:bg-slate-50 active:scale-[.98]');
-
           const ikon = buat('span', 'grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-brand-50');
           ikon.appendChild(buat('span', 'h-2.5 w-2.5 rounded-full bg-brand-500'));
-
           const tengah = buat('div', 'min-w-0 flex-1');
           tengah.appendChild(buat('p', 'truncate text-[11.5px] font-bold text-ink-800', toko));
           tengah.appendChild(buat('p', 'truncate text-[10px] text-slate-400', sub));
-
           const kanan = buat('span', 'shrink-0 text-[10.5px] font-extrabold text-emerald-600',
             nilai > 0 ? rupiahAuto(nilai) : '-');
-
           li.append(ikon, tengah, kanan);
           li.addEventListener('click', () => {
             toast(toko + ' · ' + sub + (nilai > 0 ? ' · ' + rupiahAuto(nilai) : ''));
@@ -952,15 +860,12 @@ function pilihBulan(kode) {
           ul.appendChild(li);
         });
       }
-
-                 /* ===================== RENDER UTAMA ===================== */
+      /* ===================== RENDER UTAMA ===================== */
 const RING_C = 2 * Math.PI * 34;
-
 function isiTeks(id, teks) {
   const el = document.getElementById(id);
   if (el) el.textContent = teks;
 }
-
 function renderRingkas(data) {
   const bulan = bulanTampil(data);
   const ada = adaTotal(data);
@@ -970,19 +875,18 @@ function renderRingkas(data) {
   const positif = semua.filter(v => v > 0);
   const rata = positif.length ? positif.reduce((a, b) => a + b, 0) / positif.length : 0;
   const pct = ada && maks > 0 ? Math.round((nilai / maks) * 100) : 0;
-
+  // bulan aktif dibagikan ke script lain (kartu outlet insentif)
+  window.__bulanAktif = bulan;
+  window.__namaBulanAktif = labelPanjang(bulan);
   isiTeks("pctLabel", "Total Sales · " + labelPanjang(bulan));
   isiTeks("pctNum", ada ? rupiahPenuh(nilai) : "-");
   isiTeks("pctBadge", ada ? pct + "% dari bulan tertinggi" : "Baris total belum terbaca");
   isiTeks("ringText", pct + "%");
-
   const ring = document.getElementById("ringBar");
   if (ring) ring.style.strokeDashoffset = RING_C * (1 - pct / 100);
-
   isiTeks("sumBulan", ada ? rupiahPenuh(nilai) : "-");
   isiTeks("sumRata", ada ? rupiahPenuh(rata) : "-");
   isiTeks("sumMax", ada ? rupiahPenuh(maks) : "-");
-
   // angka dibuat tampil penuh: tidak dipotong, boleh turun baris
   const penuh = {
     pctNum: "mt-1 break-words text-lg font-extrabold text-slate-900",
@@ -995,7 +899,6 @@ function renderRingkas(data) {
     if (el) el.className = penuh[id];
   });
 }
-
 function render() {
   const data = ambilData();
   lastData = data;
@@ -1005,11 +908,11 @@ function render() {
   gambarGrafik(data);
   renderTabBaru();
 }
-      /* ===================== DATA TAB BARU: POPUP DETAIL NOVEMBER ===================== */
-const BULAN_DETAIL = "202611";    // popup detail hanya untuk bulan ini
-const SUMBER_DETAIL = "tabBaru";  // nama sumber di sheet.js
+      /* ===================== DATA DETAIL BULAN: POPUP NOVEMBER & DESEMBER ===================== */
+const BULAN_DETAIL = ["202611", "202612"];   // popup detail untuk dua bulan ini
+const SUMBER_DETAIL = "tabBaru";             // sumber utama di sheet.js
+const SUMBER_DETAIL_CADANGAN = "tabDesember"; // dipakai kalau kolom Desember tidak ada di tabBaru
 const KUNCI_DETAIL = ["tRetail", "sRetail", "tGrosir", "sGrosir"];
-
 // membaca angka dengan pemisah koma maupun titik ("470,040,135" atau "470.040.135")
 function angkaDetail(v) {
   let s = String(v === undefined || v === null ? "" : v).replace(/[^0-9.,-]/g, "");
@@ -1027,39 +930,63 @@ function angkaDetail(v) {
   const n = Number(s);
   return isFinite(n) ? n : 0;
 }
-
-function hitungDetail(objects) {
+// ambil nilai satu kolom untuk bulan tertentu (dengan/tanpa akhiran 202612)
+function ambilNilaiBulan(obj, kode) {
+  const akhiran = kode === "202611" ? "" : " " + kode;
+  function cari(dasar) {
+    const calon = [dasar + akhiran, dasar + " " + kode, dasar];
+    for (let i = 0; i < calon.length; i++) {
+      const target = calon[i].trim().toLowerCase();
+      const kunci = Object.keys(obj).find(k => k.trim().toLowerCase() === target);
+      if (kunci) return angkaDetail(obj[kunci]);
+    }
+    return 0;
+  }
+  return {
+    tRetail: cari("TARGET RETAIL"),
+    sRetail: cari("SALES RETAIL"),
+    tGrosir: cari("TARGET GROSIR"),
+    sGrosir: cari("SALES GROSIR")
+  };
+}
+function punyaKolomBulan(d, kode) {
+  if (!d || !d.objects || !d.objects.length) return false;
+  const kunci = Object.keys(d.objects[0]).map(k => k.trim().toLowerCase());
+  if (kode === "202611") return kunci.indexOf("sales retail") !== -1;
+  return kunci.indexOf(("sales retail " + kode).toLowerCase()) !== -1;
+}
+function dataDetailBulan(kode) {
+  if (!window.SheetData) return { d: {}, sumber: SUMBER_DETAIL };
+  let d = SheetData.get(SUMBER_DETAIL);
+  if (punyaKolomBulan(d, kode)) return { d: d, sumber: SUMBER_DETAIL };
+  try {
+    const cad = SheetData.get(SUMBER_DETAIL_CADANGAN);
+    if (punyaKolomBulan(cad, kode)) return { d: cad, sumber: SUMBER_DETAIL_CADANGAN };
+  } catch (e) {}
+  return { d: d, sumber: SUMBER_DETAIL };
+}
+function hitungDetail(objects, kode) {
   const baris = objects
     .map(r => ({
       nama: String(r["NAMA PSR"] || "").trim(),
-      v: {
-        tRetail: angkaDetail(r["TARGET RETAIL"]),
-        sRetail: angkaDetail(r["SALES RETAIL"]),
-        tGrosir: angkaDetail(r["TARGET GROSIR"]),
-        sGrosir: angkaDetail(r["SALES GROSIR"])
-      }
+      v: ambilNilaiBulan(r, kode)
     }))
     .filter(b => KUNCI_DETAIL.some(k => b.v[k] !== 0));
   if (!baris.length) return null;
-
   const jumlah = { tRetail: 0, sRetail: 0, tGrosir: 0, sGrosir: 0 };
   baris.forEach(b => KUNCI_DETAIL.forEach(k => { jumlah[k] += b.v[k]; }));
-
   // 1) baris total berlabel: NAMA PSR kosong, atau berisi kata "total" / "jumlah"
   let total = baris.filter(b => !b.nama || /total|jumlah/i.test(b.nama)).pop();
-
   // 2) baris total tanpa label: nilainya sama dengan jumlah semua baris lain
   if (!total && baris.length >= 3) {
     total = baris.find(b => KUNCI_DETAIL.every(k =>
       Math.abs(jumlah[k] - 2 * b.v[k]) <= Math.max(baris.length, Math.abs(b.v[k]) * 0.001)));
   }
-
   if (total) {
     return { ...total.v, sumber: "Diambil dari baris total" + (total.nama ? " (" + total.nama + ")" : "") };
   }
   return { ...jumlah, sumber: "Dijumlahkan dari " + baris.length + " PSR" };
 }
-
 function blokPopup(judul, target, sales) {
   const pct = target > 0 ? (sales / target) * 100 : null;
   const teksPct = pct === null ? "-" : pct.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + "%";
@@ -1073,7 +1000,7 @@ function blokPopup(judul, target, sales) {
       '<div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-200">' +
         '<div class="h-full rounded-full bg-indigo-600" style="width:' + lebar + '%"></div>' +
       '</div>' +
-      '<div class="mt-4 grid grid-cols-2 gap-3">' +
+      '<div class="mt-4 grid grid-cols-3 gap-3">' +
         '<div>' +
           '<p class="text-[11px] font-semibold text-slate-500">Target</p>' +
           '<p class="mt-1 break-words text-sm font-bold text-slate-800">' + rupiahPenuh(target) + '</p>' +
@@ -1086,26 +1013,25 @@ function blokPopup(judul, target, sales) {
     '</div>'
   );
 }
-
-function isiPopupDetail() {
+function isiPopupDetail(kode) {
   const isi = document.getElementById("popupIsi");
   if (!isi) return;
-  const d = (window.SheetData && SheetData.get(SUMBER_DETAIL)) || {};
-  const detail = hitungDetail(d.objects || []);
-
+  const pakai = kode || "202611";
+  const sumber = dataDetailBulan(pakai);
+  const d = sumber.d || {};
+  const detail = hitungDetail(d.objects || [], pakai);
   let html =
     '<div class="flex items-start justify-between gap-3">' +
       '<div>' +
         '<p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Detail Sales</p>' +
-        '<p class="mt-1 text-lg font-extrabold text-slate-900">' + labelPanjang(BULAN_DETAIL) + '</p>' +
+        '<p class="mt-1 text-lg font-extrabold text-slate-900">' + labelPanjang(pakai) + '</p>' +
       '</div>' +
       '<button id="popupTutup" type="button" aria-label="Tutup" ' +
         'class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-lg text-slate-600">&times;</button>' +
     '</div>';
-
   if (!detail) {
     html += '<p class="mt-5 text-sm text-slate-500">' +
-      (d.status === "memuat" ? "Memuat detail..." : "Detail belum terbaca dari sheet.") + '</p>';
+      (d.status === "memuat" ? "Memuat detail..." : "Detail " + labelPanjang(pakai) + " belum terbaca dari sheet.") + '</p>';
   } else {
     html +=
       '<div class="mt-5 space-y-3">' +
@@ -1114,13 +1040,12 @@ function isiPopupDetail() {
       '</div>' +
       '<p class="mt-4 text-[10px] text-slate-500">' + detail.sumber + '</p>';
   }
-
   isi.innerHTML = html;
   const tombol = document.getElementById("popupTutup");
   if (tombol) tombol.addEventListener("click", tutupPopupDetail);
 }
-
-function bukaPopupDetail() {
+function bukaPopupDetail(kode) {
+  window.__popupBulan = kode || "202611";
   let ov = document.getElementById("popupDetail");
   if (!ov) {
     ov = document.createElement("div");
@@ -1132,36 +1057,31 @@ function bukaPopupDetail() {
     document.body.appendChild(ov);
     document.addEventListener("keydown", e => { if (e.key === "Escape") tutupPopupDetail(); });
   }
-  isiPopupDetail();
+  isiPopupDetail(window.__popupBulan);
   ov.style.display = "flex";
 }
-
 function tutupPopupDetail() {
   const ov = document.getElementById("popupDetail");
   if (ov) ov.style.display = "none";
 }
-
 // dipanggil dari render(): menghapus panel lama dan memperbarui popup jika sedang terbuka
 function renderTabBaru() {
   const lama = document.getElementById("detailBulan");
   if (lama) lama.remove();
   const ov = document.getElementById("popupDetail");
-  if (ov && ov.style.display === "flex") isiPopupDetail();
+  if (ov && ov.style.display === "flex") isiPopupDetail(window.__popupBulan || "202611");
 }
       /* ===================== MULAI ===================== */
 const btnPrev = document.getElementById("btnBulanPrev");
 const btnNext = document.getElementById("btnBulanNext");
 if (btnPrev) btnPrev.addEventListener("click", () => geserJendela(-1));
 if (btnNext) btnNext.addEventListener("click", () => geserJendela(1));
-
 if (window.lucide) window.lucide.createIcons();
-
 try {
   render();
 } catch (err) {
   console.error("Gagal render awal:", err);
 }
-
 if (window.SheetData) {
   SheetData.onUpdate(() => {
     try {
@@ -1180,11 +1100,9 @@ if (window.SheetData) {
   </script>
   <script src="nav.js"></script>
 <script>
-/* Dua kartu jumlah outlet berdasarkan total insentif periode 202611 (tab insentifSc).
-   Baris kartu disisipkan tepat di bawah baris Rata-rata / Tertinggi, meniru gaya kartu tersebut. */
+/* Dua kartu jumlah outlet insentif — mengikuti bulan aktif (November / Desember 2026) */
 (function () {
-  const PERIODE = "202611";
-  const ID_BARIS = "insOutletRow";
+  const BULAN_INSENTIF = { "202611": "November 2026", "202612": "Desember 2026" };
   const KOLOM_QTY = 7, KOLOM_REAL_UB = 9, KOLOM_INS = 13;
 
   function toNum(v) {
@@ -1193,7 +1111,18 @@ if (window.SheetData) {
     return isNaN(n) ? 0 : n;
   }
 
-  function hitung() {
+  function bulanAktif() {
+    if (window.__bulanAktif) return String(window.__bulanAktif);
+    // cadangan: baca dari label kartu utama
+    const el = document.getElementById("pctLabel");
+    const t = (el ? el.textContent : "").toLowerCase();
+    if (t.indexOf("desember") !== -1) return "202612";
+    if (t.indexOf("november") !== -1) return "202611";
+    return "";
+  }
+
+  function hitung(periode) {
+    if (typeof SheetData === "undefined") return null;
     const d = SheetData.get("insentifSc");
     if (!d || d.status === "memuat" || !Array.isArray(d.rows) || d.rows.length === 0) return null;
 
@@ -1209,7 +1138,7 @@ if (window.SheetData) {
       if (k) kode = k;
       if (o) outlet = o;
 
-      if (String(r[6] ?? "").trim() !== PERIODE) return;
+      if (String(r[6] ?? "").trim() !== periode) return;
 
       const kunciOutlet = psr + "|" + (kode || outlet);
       const kunciProduk = kunciOutlet + "|" + String(r[4] ?? "").trim();
@@ -1233,65 +1162,17 @@ if (window.SheetData) {
     return { atas, tengah };
   }
 
-  function cariBaris() {
-    let terkecil = null;
-    document.querySelectorAll("body *").forEach(el => {
-      if (["SCRIPT", "STYLE", "NOSCRIPT"].includes(el.tagName)) return;
-      if (el.id === ID_BARIS || el.closest("#" + ID_BARIS)) return;
-      const t = el.textContent || "";
-      if (/rata/i.test(t) && /tertinggi/i.test(t) && el.children.length >= 2) {
-        if (!terkecil || t.length < terkecil.textContent.length) terkecil = el;
-      }
-    });
-    return terkecil;
-  }
-
-  function pasang() {
-    if (document.getElementById(ID_BARIS)) return true;
-
-    const baris = cariBaris();
-    if (!baris) return false;
-
-    const templat = Array.from(baris.children).find(c => /tertinggi/i.test(c.textContent)) || baris.lastElementChild;
-
-    const wadah = baris.cloneNode(false);
-    wadah.removeAttribute("id");
-    wadah.id = ID_BARIS;
-    wadah.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
-
-    const kunci = ["atas", "tengah"];
-    const label = ["Outlet Insentif Melebihi 100 Ribu", "Outlet Insentif 10 Ribu – 100 Ribu"];
-
-    for (let i = 0; i < 2; i++) {
-      const kartu = templat.cloneNode(true);
-      kartu.removeAttribute("id");
-      kartu.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
-
-      const daun = Array.from(kartu.querySelectorAll("*"))
-        .filter(e => e.children.length === 0 && e.textContent.trim() !== "");
-      if (daun.length < 2) return false;
-
-      const teks = daun.find(e => /tertinggi/i.test(e.textContent)) || daun[0];
-      const nilai = daun.find(e => e !== teks && /\d|Rp/i.test(e.textContent)) || daun.find(e => e !== teks);
-
-      teks.textContent = label[i];
-      nilai.textContent = "–";
-      nilai.dataset.insKartu = kunci[i];
-
-      wadah.appendChild(kartu);
-    }
-
-    baris.insertAdjacentElement("afterend", wadah);
-    return true;
-  }
-
   function perbarui() {
-    if (typeof SheetData === "undefined") return;
-    if (!pasang()) return;
+    const baris = document.getElementById("insOutletRow");
+    if (!baris) return;
 
-    const h = hitung();
-    const atas = document.querySelector('[data-ins-kartu="atas"]');
-    const tengah = document.querySelector('[data-ins-kartu="tengah"]');
+    const periode = bulanAktif();
+    if (!BULAN_INSENTIF[periode]) { baris.style.display = "none"; return; }
+    baris.style.display = "";
+
+    const h = hitung(periode);
+    const atas = document.getElementById("insOutletAtas");
+    const tengah = document.getElementById("insOutletTengah");
     if (atas) atas.textContent = h ? h.atas + " outlet" : "–";
     if (tengah) tengah.textContent = h ? h.tengah + " outlet" : "–";
   }
@@ -1299,75 +1180,9 @@ if (window.SheetData) {
   window.addEventListener("sheet:update", perbarui);
   document.addEventListener("DOMContentLoaded", perbarui);
   window.addEventListener("load", perbarui);
-  setInterval(perbarui, 1500);
+  document.addEventListener("click", () => { setTimeout(perbarui, 50); setTimeout(perbarui, 300); });
+  setInterval(perbarui, 800);
   perbarui();
-})();
-</script>
-<script>
-/* Sembunyikan 2 kartu insentif outlet saat bulan dipilih bukan November 2026 */
-(function () {
-  const ID = "insOutletRow";
-
-  function teksBulan() {
-    try {
-      const semua = document.querySelectorAll("body *");
-      let label = null;
-      for (const el of semua) {
-        if (el.closest("#" + ID)) continue;
-        if (el.children.length !== 0) continue;
-        const t = (el.textContent || "").trim();
-        if (!t) continue;
-        if (/bulan.*pilih/i.test(t) || /bulan.*aktif/i.test(t)) { label = el; break; }
-      }
-      if (!label) return "";
-      let node = label.parentElement;
-      for (let i = 0; i < 5 && node; i++) {
-        const t = (node.textContent || "").replace(/\s+/g, " ").trim();
-        if (t.length > label.textContent.trim().length + 1) return t;
-        node = node.parentElement;
-      }
-      return "";
-    } catch (e) { return ""; }
-  }
-
-  function isNovember() {
-    try {
-      const c = ["bulanTerpilih","bulanAktif","bulanDipilih","bulanPilih","BULAN_TERPIILIH","BULAN_AKTIF","selectedMonth","currentMonth","activeMonth","bulan"];
-      for (const k of c) {
-        if (window[k] != null) {
-          const s = String(window[k]);
-          if (s === "202611") return true;
-          if (/^2026(0[1-9]|10)$/.test(s)) return false;
-        }
-      }
-    } catch (e) {}
-    const t = teksBulan();
-    if (!t) return true;
-    const r = t.toLowerCase();
-    if (r.includes("nov") || r.includes("202611")) return true;
-    const lain = ["jan","feb","mar","apr","mei","may","jun","jul","agu","aug","sep","okt","oct","des","dec"];
-    for (const b of lain) { if (r.includes(b)) return false; }
-    const angka = r.replace(/[^0-9]/g, "");
-    if (/20260[1-9]/.test(angka)) return false;
-    if (/202610/.test(angka)) return false;
-    if (/202611/.test(angka)) return true;
-    if (/(2026|\b26\b)/.test(r) && !/11/.test(r)) return false;
-    return true;
-  }
-
-  function atur() {
-    const row = document.getElementById(ID);
-    if (!row) return;
-    row.style.display = isNovember() ? "" : "none";
-  }
-
-  document.addEventListener("click", () => { setTimeout(atur, 50); setTimeout(atur, 300); });
-  window.addEventListener("sheet:update", atur);
-  setInterval(atur, 600);
-  if (document.body) {
-    try { new MutationObserver(atur).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) {}
-  }
-  atur();
 })();
 </script>
 </body>
