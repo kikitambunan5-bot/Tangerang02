@@ -5184,3 +5184,102 @@
 </script>
 </body>
 </html>
+<script>
+/* Pilih bulan di halaman daftar PSR — November / Desember 2026 */
+(function () {
+  "use strict";
+  var KUNCI = "insentifBulanPsr";
+  var ID = "pilihBulanPsr";
+
+  function baca() {
+    try { return sessionStorage.getItem(KUNCI) || ""; } catch (e) { return ""; }
+  }
+  function simpan(v) { try { sessionStorage.setItem(KUNCI, v); } catch (e) {} }
+
+  var urlP = new URLSearchParams(location.search).get("periode");
+  var bulan = urlP === "202612" ? "202612"
+           : urlP === "202611" ? "202611"
+           : (baca() === "202612" ? "202612" : "202611");
+
+  function tautanPsr() {
+    var hasil = [], as = document.querySelectorAll('a[href*="psr="]');
+    for (var i = 0; i < as.length; i++) {
+      var h = as[i].getAttribute("href") || "";
+      if (h.indexOf("outlet=") === -1) hasil.push(as[i]);
+    }
+    return hasil;
+  }
+
+  function ubahTautan(a) {
+    var h = a.getAttribute("href") || "";
+    var frag = "", base = h, hi = h.indexOf("#");
+    if (hi > -1) { frag = h.slice(hi); base = h.slice(0, hi); }
+    var qi = base.indexOf("?"), path = base, cari = "";
+    if (qi > -1) { path = base.slice(0, qi); cari = base.slice(qi + 1); }
+    var p = new URLSearchParams(cari);
+    if (p.get("outlet")) return;
+    if (bulan === "202612") p.set("periode", "202612");
+    else p.delete("periode");
+    var s = p.toString();
+    a.setAttribute("href", path + (s ? "?" + s : "") + frag);
+  }
+
+  function terapkan() {
+    var arr = tautanPsr();
+    for (var i = 0; i < arr.length; i++) ubahTautan(arr[i]);
+    return arr.length;
+  }
+
+  function tombol(label, nilai, aktif) {
+    return '<button type="button" data-bulan="' + nilai + '" class="rounded-xl px-3 py-1.5 text-xs font-semibold ' +
+      (aktif ? 'bg-emerald-600 text-white shadow' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50') +
+      '">' + label + '</button>';
+  }
+
+  function buatBar() {
+    var d = document.createElement("div");
+    d.id = ID;
+    d.className = "mb-3 flex flex-wrap items-center gap-2";
+    d.innerHTML =
+      '<span class="text-xs font-semibold text-slate-500">Bulan insentif:</span>' +
+      tombol("November 2026", "202611", bulan === "202611") +
+      tombol("Desember 2026", "202612", bulan === "202612");
+    d.addEventListener("click", function (e) {
+      var t = e.target;
+      while (t && t !== d && !(t.getAttribute && t.getAttribute("data-bulan"))) t = t.parentElement;
+      if (!t || t === d) return;
+      bulan = t.getAttribute("data-bulan");
+      simpan(bulan);
+      var lama = document.getElementById(ID);
+      if (lama && lama.parentNode) lama.parentNode.replaceChild(buatBar(), lama);
+      terapkan();
+    });
+    return d;
+  }
+
+  function pasang() {
+    if (!document.body) return;
+    var vd = document.getElementById("viewDetail");
+    var detailTerbuka = vd && !vd.classList.contains("hidden") && vd.style.display !== "none";
+    if (detailTerbuka) {
+      var lama = document.getElementById(ID);
+      if (lama && lama.parentNode) lama.parentNode.removeChild(lama);
+      return;
+    }
+    var arr = tautanPsr();
+    if (!arr.length) return;
+    terapkan();
+    if (document.getElementById(ID)) return;
+    var wadah = arr[0];
+    while (wadah.parentElement && !arr.every(function (a) { return wadah.contains(a); })) wadah = wadah.parentElement;
+    if (!wadah || !wadah.parentElement) return;
+    wadah.parentElement.insertBefore(buatBar(), wadah);
+  }
+
+  window.addEventListener("sheet:update", pasang);
+  document.addEventListener("DOMContentLoaded", pasang);
+  window.addEventListener("load", pasang);
+  setInterval(pasang, 600);
+  pasang();
+})();
+</script>
