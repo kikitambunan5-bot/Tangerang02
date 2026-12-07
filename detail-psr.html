@@ -31,49 +31,6 @@
   </header>
   <main class="mx-auto w-full max-w-xl space-y-4 px-4 pb-10">
     <div id="pesanNama" class="hidden rounded-2xl bg-rose-50 p-4 text-sm text-rose-700"></div>
-    <!-- TARGET DAN SALES NOVEMBER -->
-    <section class="rounded-3xl bg-white p-5 shadow-sm">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Target &amp; Sales
-        </p>
-        <h2 class="mt-1 text-lg font-extrabold text-slate-900">
-          November 2026
-        </h2>
-      </div>
-      <div class="mt-4 grid grid-cols-2 gap-3">
-        <div class="rounded-2xl bg-slate-50 p-3">
-          <p class="text-[11px] font-semibold text-slate-500">Target Retail</p>
-          <p id="targetRetail" class="mt-1 break-words text-sm font-extrabold text-slate-900">-</p>
-        </div>
-        <div class="rounded-2xl bg-slate-50 p-3">
-          <p class="text-[11px] font-semibold text-slate-500">Sales Retail</p>
-          <p id="salesRetail" class="mt-1 break-words text-sm font-extrabold text-slate-900">-</p>
-        </div>
-        <div class="rounded-2xl bg-slate-50 p-3">
-          <p class="text-[11px] font-semibold text-slate-500">Target Grosir</p>
-          <p id="targetGrosir" class="mt-1 break-words text-sm font-extrabold text-slate-900">-</p>
-        </div>
-        <div class="rounded-2xl bg-slate-50 p-3">
-          <p class="text-[11px] font-semibold text-slate-500">Sales Grosir</p>
-          <p id="salesGrosir" class="mt-1 break-words text-sm font-extrabold text-slate-900">-</p>
-        </div>
-      </div>
-      <div class="mt-3 rounded-2xl bg-indigo-50 p-4">
-        <div class="flex items-start justify-between gap-3">
-          <span class="text-xs font-semibold text-slate-600">Total Target</span>
-          <strong id="totalTarget" class="break-words text-right text-xs text-slate-900">-</strong>
-        </div>
-        <div class="mt-2 flex items-start justify-between gap-3">
-          <span class="text-xs font-semibold text-slate-600">Total Sales</span>
-          <strong id="totalSales" class="break-words text-right text-xs text-slate-900">-</strong>
-        </div>
-        <div class="mt-2 flex items-start justify-between gap-3 border-t border-indigo-100 pt-2">
-          <span class="text-xs font-semibold text-slate-600">Pencapaian</span>
-          <strong id="totalPersen" class="text-sm text-indigo-700">-</strong>
-        </div>
-      </div>
-    </section>
     <!-- TARGET DAN SALES DESEMBER -->
     <section class="rounded-3xl bg-white p-5 shadow-sm">
       <div>
@@ -176,7 +133,7 @@
             Detail Sales
           </p>
           <h2 id="judulPopup" class="mt-1 text-lg font-extrabold text-slate-900">
-            November 2026
+            Desember 2026
           </h2>
           <p id="namaPopup" class="mt-1 break-words text-sm text-slate-500"></p>
         </div>
@@ -217,7 +174,7 @@
     let hasilNovember = null;   // { targetRetail, ... } dari tabBaru
     let hasilDesember = null;   // { targetRetail, ... } dari tabDesember
     let bulanDipilih = null;
-    let bulanPopup = BULAN_NOVEMBER;
+    let bulanPopup = BULAN_DESEMBER;
     let bulanTerakhir = null;
     let desemberDiminta = false;
     let awalGrafik = BULAN.length - JUMLAH_BALOK;
@@ -327,7 +284,7 @@
       });
       return jumlahOutlet ? nilai : null;
     }
-    // Sheet tabBaru: target dan sales November milik PSR ini.
+    // Sheet tabBaru: target dan sales November milik PSR ini (untuk grafik & popup November).
     function olahNovember(d) {
       const wajib = ["NAMA PSR", "TARGET RETAIL", "TARGET GROSIR", "SALES RETAIL", "SALES GROSIR"];
       const c = {};
@@ -498,19 +455,6 @@
       const el = $(id);
       if (el) el.textContent = teks;
     }
-    function tampilRingkasanNovember() {
-      const v = hasilNovember;
-      isi("targetRetail", v ? rupiah(v.targetRetail) : "-");
-      isi("salesRetail", v ? rupiah(v.salesRetail) : "-");
-      isi("targetGrosir", v ? rupiah(v.targetGrosir) : "-");
-      isi("salesGrosir", v ? rupiah(v.salesGrosir) : "-");
-      isi("totalTarget", v ? rupiah(v.targetRetail + v.targetGrosir) : "-");
-      isi("totalSales", v ? rupiah(v.salesRetail + v.salesGrosir) : "-");
-      isi("totalPersen", v
-        ? persen(v.targetRetail + v.targetGrosir, v.salesRetail + v.salesGrosir)
-        : "-"
-      );
-    }
     function tampilRingkasanDesember() {
       const v = hasilDesember;
       isi("desTargetRetail", v ? rupiah(v.targetRetail) : "-");
@@ -633,7 +577,7 @@
       isiPopup.appendChild(kartuPopup("Grosir", v.targetGrosir, v.salesGrosir));
     }
     function bukaPopup(kode) {
-      bulanPopup = kode || BULAN_NOVEMBER;
+      bulanPopup = kode || BULAN_DESEMBER;
       gambarPopup();
       $("popupNov").classList.remove("hidden");
       $("popupNov").classList.add("flex");
@@ -664,7 +608,6 @@
         const cepat = dariSheetDesember();
         if (cepat) hasilDesember = cepat;
       }
-      tampilRingkasanNovember();
       tampilRingkasanDesember();
       if (!bulanDipilih && BULAN.indexOf(bulanAktif()) < awalGrafik) {
         awalGrafik = 0;
