@@ -842,5 +842,307 @@
     .catch(function () {});
 })();
 </script>
+  <script>
+/* ====== POPUP EVALUASI KUNJUNGAN (SUBMIT = TERKUNCI) ====== */
+(function () {
+  "use strict";
+
+  var qs = new URLSearchParams(location.search);
+  var PSR = qs.get("psr") || "";
+  var OUTLET = qs.get("outlet") || "";
+  if (!PSR || !OUTLET) return;
+
+  var list = document.getElementById("listKunjungan");
+  if (!list) return;
+
+  var KUNCI = "sfa_eval_kunjungan_v1";
+  var BULAN = { jan: "01", feb: "02", mar: "03", apr: "04", mei: "05", jun: "06", jul: "07", agu: "08", sep: "09", okt: "10", nov: "11", des: "12" };
+  var CHIP = [
+    "Outlet tutup / tidak buka",
+    "Tidak ada transaksi",
+    "Stok masih cukup",
+    "Kompetitor lebih murah",
+    "Follow up minggu depan",
+    "Outlet sedang ramai"
+  ];
+
+  var overlay = null, ta = null, infoEl = null, pesanEl = null, hapusBtn = null, submitBtn = null, chipBox = null, lockBox = null;
+  var kartuAktif = null, obs = null, timerObs = null;
+
+  /* ---------- simpan / baca catatan ---------- */
+  function baca() {
+    try { return JSON.parse(localStorage.getItem(KUNCI) || "{}") || {}; }
+    catch (e) { return {}; }
+  }
+  function tulis(obj) {
+    try { localStorage.setItem(KUNCI, JSON.stringify(obj)); } catch (e) {}
+  }
+  function idSimpan(kKartu) {
+    return (PSR + "|" + OUTLET + "|" + kKartu).toUpperCase();
+  }
+  function sudahSubmit(isi) {
+    return !!(isi && isi.t && isi.s === true);
+  }
+
+  /* ---------- baca kartu kunjungan ---------- */
+  function teksKartu(card) {
+    return String(card.textContent || "").replace(/\s+/g, " ").trim();
+  }
+  function kunciKartu(card) {
+    var t = teksKartu(card);
+    var m = t.match(/(\d{1,2})\s+(Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov|Des)[a-z]*\s+(\d{4})/i);
+    var tgl = "0000-00-00";
+    if (m) {
+      var bl = BULAN[m[2].toLowerCase()] || "00";
+      tgl = m[3] + "-" + bl + "-" + (m[1].length < 2 ? "0" + m[1] : m[1]);
+    }
+    var j = t.match(/(\d{1,2})[:.](\d{2})/);
+    var jam = j ? ((j[1].length < 2 ? "0" + j[1] : j[1]) + ":" + j[2]) : "00:00";
+    return tgl + "|" + jam;
+  }
+  function infoKartu(card) {
+    var t = teksKartu(card);
+    var m = t.match(/(\d{1,2}\s+(?:Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov|Des)[a-z]*\s+\d{4})/i);
+    var j = t.match(/(\d{1,2}[:.]\d{2})/);
+    var p = [];
+    if (m) p.push(m[1]);
+    if (j) p.push(j[1].replace(".", ":"));
+    return p.join(" · ");
+  }
+
+  /* ---------- popup ---------- */
+  function buatPopup() {
+    if (overlay) return;
+
+    overlay = document.createElement("div");
+    overlay.id = "evalOverlay";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)";
+    overlay.innerHTML =
+      '<div style="width:100%;max-width:440px;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 20px 50px rgba(15,23,42,.35)">' +
+        '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid #f1f5f9">' +
+          '<div>' +
+            '<div style="font-size:14px;font-weight:800;color:#0f172a">Evaluasi Kunjungan</div>' +
+            '<div id="evalInfo" style="margin-top:3px;font-size:11px;line-height:1.4;color:#64748b"></div>' +
+          '</div>' +
+          '<button id="evalTutup" type="button" style="border:0;background:#f1f5f9;color:#475569;width:28px;height:28px;border-radius:9px;font-size:13px;line-height:1;cursor:pointer">&#10005;</button>' +
+        '</div>' +
+        '<div style="padding:16px 18px">' +
+          '<div id="evalLock" style="display:none;margin-bottom:10px;padding:8px 11px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:11px;font-weight:700">&#10003; Sudah di-submit &middot; catatan tidak bisa diubah lagi</div>' +
+          '<div id="evalChip" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>' +
+          '<textarea id="evalTeks" rows="5" placeholder="Tulis catatan / alasan evaluasi kunjungan ini..." style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#0f172a;font-family:inherit;resize:vertical;outline:none"></textarea>' +
+          '<div id="evalPesan" style="margin-top:6px;font-size:11px;color:#94a3b8">Catatan tersimpan di browser perangkat ini.</div>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 18px;border-top:1px solid #f1f5f9;background:#f8fafc">' +
+          '<button id="evalHapus" type="button" style="border:0;background:transparent;color:#dc2626;font-size:12px;font-weight:700;cursor:pointer;padding:8px 4px">Hapus</button>' +
+          '<div style="display:flex;gap:8px">' +
+            '<button id="evalBatal" type="button" style="border:1px solid #e2e8f0;background:#fff;color:#475569;font-size:12px;font-weight:700;padding:8px 14px;border-radius:10px;cursor:pointer">Tutup</button>' +
+            '<button id="evalSimpan" type="button" style="border:0;background:#0f172a;color:#fff;font-size:12px;font-weight:700;padding:8px 16px;border-radius:10px;cursor:pointer">Submit</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+
+    ta = overlay.querySelector("#evalTeks");
+    infoEl = overlay.querySelector("#evalInfo");
+    pesanEl = overlay.querySelector("#evalPesan");
+    hapusBtn = overlay.querySelector("#evalHapus");
+    submitBtn = overlay.querySelector("#evalSimpan");
+    chipBox = overlay.querySelector("#evalChip");
+    lockBox = overlay.querySelector("#evalLock");
+
+    overlay.querySelector("#evalTutup").addEventListener("click", tutup);
+    overlay.querySelector("#evalBatal").addEventListener("click", tutup);
+    submitBtn.addEventListener("click", submit);
+    hapusBtn.addEventListener("click", hapus);
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) tutup(); });
+    document.addEventListener("keydown", function (e) {
+      if (overlay.style.display === "none") return;
+      if (e.key === "Escape") tutup();
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") submit();
+    });
+
+    CHIP.forEach(function (t) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = t;
+      b.style.cssText = "border:1px solid #e2e8f0;background:#f8fafc;color:#475569;font-size:11px;font-weight:600;padding:5px 9px;border-radius:999px;cursor:pointer";
+      b.addEventListener("click", function () {
+        if (ta.readOnly) return;
+        var isi = ta.value.trim();
+        ta.value = isi ? (isi + "\n" + t) : t;
+        ta.focus();
+      });
+      chipBox.appendChild(b);
+    });
+  }
+
+  function aturTerkunci(kunci) {
+    var terkunci = !!(kunci && kunci.t && kunci.s === true);
+    if (terkunci) {
+      lockBox.style.display = "block";
+      chipBox.style.display = "none";
+      ta.readOnly = true;
+      ta.style.background = "#f8fafc";
+      ta.style.color = "#475569";
+      submitBtn.style.display = "none";
+      hapusBtn.style.display = "none";
+      pesanEl.textContent = "Evaluasi sudah di-submit dan tidak dapat diubah.";
+    } else {
+      lockBox.style.display = "none";
+      chipBox.style.display = "flex";
+      ta.readOnly = false;
+      ta.style.background = "#fff";
+      ta.style.color = "#0f172a";
+      submitBtn.style.display = "inline-block";
+      hapusBtn.style.display = (kunci && kunci.t) ? "inline-block" : "none";
+      pesanEl.textContent = "Setelah di-submit, catatan tidak bisa diubah lagi.";
+    }
+    return terkunci;
+  }
+
+  function buka(card) {
+    buatPopup();
+    kartuAktif = card;
+    var k = card.getAttribute("data-eval-kunci") || "";
+    var data = baca();
+    var isi = data[idSimpan(k)];
+    infoEl.textContent = infoKartu(card);
+    ta.value = (isi && isi.t) ? isi.t : "";
+    aturTerkunci(isi);
+    overlay.style.display = "flex";
+    setTimeout(function () { try { if (!ta.readOnly) ta.focus(); } catch (e) {} }, 40);
+  }
+
+  function tutup() {
+    if (!overlay) return;
+    overlay.style.display = "none";
+    kartuAktif = null;
+  }
+
+  function submit() {
+    if (!kartuAktif) return;
+    var k = kartuAktif.getAttribute("data-eval-kunci") || "";
+    var id = idSimpan(k);
+    var data = baca();
+
+    if (sudahSubmit(data[id])) return;
+
+    var isi = ta.value.trim();
+    if (!isi) {
+      pesanEl.textContent = "Tulis dulu catatan / alasan evaluasinya.";
+      pesanEl.style.color = "#dc2626";
+      try { ta.focus(); } catch (e) {}
+      return;
+    }
+
+    data[id] = { t: isi, w: Date.now(), s: true };
+    tulis(data);
+
+    pesanEl.style.color = "#047857";
+    pesanEl.textContent = "Tersimpan dan di-submit.";
+    aturTerkunci(data[id]);
+    segarkan(kartuAktif);
+    setTimeout(tutup, 450);
+  }
+
+  function hapus() {
+    if (!kartuAktif) return;
+    var k = kartuAktif.getAttribute("data-eval-kunci") || "";
+    var id = idSimpan(k);
+    var data = baca();
+    if (sudahSubmit(data[id])) return;
+    delete data[id];
+    tulis(data);
+    ta.value = "";
+    aturTerkunci(null);
+    pesanEl.style.color = "#94a3b8";
+    pesanEl.textContent = "Catatan dihapus.";
+    segarkan(kartuAktif);
+  }
+
+  /* ---------- tampilan catatan di kartu ---------- */
+  function segarkan(card) {
+    if (!card) return;
+    var k = card.getAttribute("data-eval-kunci") || "";
+    var data = baca();
+    var isi = data[idSimpan(k)];
+    var bar = card.querySelector("[data-eval-bar]");
+    if (!bar) return;
+    var txt = bar.querySelector("[data-eval-txt]");
+    var btn = bar.querySelector("[data-eval-btn]");
+
+    if (sudahSubmit(isi)) {
+      txt.textContent = isi.t.length > 46 ? isi.t.slice(0, 46) + "..." : isi.t;
+      txt.style.color = "#047857";
+      btn.textContent = "Sudah di-submit";
+      btn.style.background = "#e2e8f0";
+      btn.style.color = "#64748b";
+    } else if (isi && isi.t) {
+      txt.textContent = (isi.t.length > 46 ? isi.t.slice(0, 46) + "..." : isi.t) + " (belum submit)";
+      txt.style.color = "#b45309";
+      btn.textContent = "Submit evaluasi";
+      btn.style.background = "#0f172a";
+      btn.style.color = "#fff";
+    } else {
+      txt.textContent = "Belum ada evaluasi";
+      txt.style.color = "#94a3b8";
+      btn.textContent = "Tulis evaluasi";
+      btn.style.background = "#0f172a";
+      btn.style.color = "#fff";
+    }
+  }
+
+  function pasangKartu() {
+    var anak = list.children;
+    for (var i = 0; i < anak.length; i++) {
+      var c = anak[i];
+      if (!c || c.nodeType !== 1) continue;
+      if (c.getAttribute("data-eval") === "1") { segarkan(c); continue; }
+      if (!teksKartu(c)) continue;
+
+      c.setAttribute("data-eval", "1");
+      c.setAttribute("data-eval-kunci", kunciKartu(c));
+      c.style.cursor = "pointer";
+
+      var bar = document.createElement("div");
+      bar.setAttribute("data-eval-bar", "1");
+      bar.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed #e2e8f0";
+      bar.innerHTML =
+        '<span data-eval-txt style="font-size:11px;font-weight:600;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Belum ada evaluasi</span>' +
+        '<span data-eval-btn style="flex:0 0 auto;background:#0f172a;color:#fff;font-size:11px;font-weight:700;padding:5px 10px;border-radius:9px">Tulis evaluasi</span>';
+
+      try {
+        if (getComputedStyle(c).display.indexOf("flex") > -1 && getComputedStyle(c).flexDirection === "row") {
+          bar.style.flexBasis = "100%";
+        }
+      } catch (e) {}
+
+      c.appendChild(bar);
+
+      (function (kartu) {
+        kartu.addEventListener("click", function (ev) {
+          var t = ev.target;
+          if (t && t.closest && t.closest("a,input,textarea,select")) return;
+          buka(kartu);
+        });
+      })(c);
+
+      segarkan(c);
+    }
+  }
+
+  function pantau() {
+    if (obs || !window.MutationObserver) return;
+    obs = new MutationObserver(function () {
+      if (timerObs) clearTimeout(timerObs);
+      timerObs = setTimeout(pasangKartu, 30);
+    });
+    obs.observe(list, { childList: true });
+  }
+
+  pasangKartu();
+  pantau();
+})();
+</script>
 </body>
 </html>
