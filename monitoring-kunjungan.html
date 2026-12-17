@@ -2,67 +2,128 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0B1220" />
-  <title>Monitoring Kunjungan · SFA Tangerang</title>
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoring Kunjungan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] } } } };
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
-          colors: {
-            brand: {
-              50: '#EEF4FF', 100: '#DCE7FF', 200: '#BCD2FF', 300: '#8FB3FF',
-              400: '#5C8DFF', 500: '#3767F6', 600: '#234CE0', 700: '#1B3CB8',
-              800: '#1A3591', 900: '#1B3178'
-            },
-            ink: { 700: '#1B2B47', 800: '#111C31', 900: '#0B1220', 950: '#070B14' }
-          }
-        }
-      }
-    };
-  </script>
+  <style>body { font-family: 'Plus Jakarta Sans', sans-serif; }</style>
 </head>
-
-<body class="bg-[#EEF2F8] font-sans text-ink-900 antialiased">
-  <main class="mx-auto w-full max-w-[480px] px-4 sm:px-6"
-        style="padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(26px, env(safe-area-inset-bottom));">
-
-    <header class="flex items-center justify-between gap-2">
-      <a href="index.html" aria-label="Kembali ke beranda"
-         class="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-white text-ink-800 shadow-sm ring-1 ring-slate-900/5 transition hover:bg-slate-50 active:scale-95">
-        <i data-lucide="arrow-left" class="h-[18px] w-[18px]"></i>
-      </a>
-      <div class="min-w-0 text-center leading-tight">
-        <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">SFA · Tangerang</p>
-        <p class="truncate text-[13px] font-extrabold text-ink-900">Monitoring Kunjungan</p>
+<body class="min-h-screen bg-slate-50 font-sans text-slate-800 antialiased">
+  <header class="sticky top-0 z-30 border-b border-slate-100 bg-white/90 backdrop-blur">
+    <div class="mx-auto flex w-full max-w-xl items-center justify-between px-5 py-3">
+      <div>
+        <p class="text-xs font-medium text-slate-400">Tim Tangerang · Rizky Daniel</p>
+        <p class="text-sm font-bold">SFA Sales Monitoring</p>
       </div>
-      <span class="w-10 shrink-0"></span>
-    </header>
+      <button id="navToggle" type="button" aria-label="Menu"
+        class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white hover:bg-slate-50">
+        <i data-lucide="menu" class="h-5 w-5"></i>
+      </button>
+    </div>
+  </header>
 
-    <section class="mt-5 rounded-[24px] bg-ink-950 p-5 shadow-[0_22px_44px_-24px_rgba(7,11,20,.9)]">
-      <p class="text-[9.5px] font-bold uppercase tracking-[0.16em] text-white/45">Tim Tangerang · ASM Rizky Daniel</p>
-      <h1 class="mt-1 text-[19px] font-extrabold leading-tight text-white">Monitoring Kunjungan</h1>
-      <p class="mt-1 text-[11.5px] leading-relaxed text-white/55">Detail monitoring kunjungan sales.</p>
+  <main class="mx-auto w-full max-w-xl px-4 pb-16 pt-6">
+    <section class="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
+      <a id="btnKembali" href="#" class="mb-3 inline-flex hidden items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800">
+        <i data-lucide="arrow-left" class="h-4 w-4"></i>
+        <span id="labelKembali">Kembali</span>
+      </a>
+      <h1 id="judulUtama" class="text-lg font-extrabold">Monitoring Kunjungan</h1>
+      <p id="subJudul" class="mt-1 text-sm text-slate-500">Pilih PSR untuk melihat data kunjungan</p>
+      <p id="pesan" class="hidden"></p>
     </section>
 
-    <section class="mt-3 rounded-2xl bg-white p-5 text-center shadow-sm ring-1 ring-slate-900/5">
-      <div class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-600">
-        <i data-lucide="hammer" class="h-5 w-5"></i>
+    <section id="viewPsr" class="mt-5">
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <h2 class="text-sm font-bold">Daftar PSR</h2>
+        <span id="jumlahPsr" class="text-xs text-slate-400"></span>
       </div>
-      <p class="mt-3 text-[13px] font-extrabold text-ink-900">Detail akan ditambahkan</p>
-      <p class="mt-1 text-[11.5px] leading-relaxed text-slate-500">Halaman ini siap dikembangkan. Kirimkan kebutuhan detailnya untuk disambungkan ke data spreadsheet.</p>
+      <input id="cariPsr" type="search" placeholder="Cari nama PSR..."
+        class="mb-3 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-slate-400" />
+      <ul id="listPsr" class="space-y-2"></ul>
+      <p id="listKosong" class="hidden rounded-2xl border border-slate-100 bg-white p-4 text-sm text-slate-500"></p>
+    </section>
+
+    <section id="viewDetail" class="mt-5 hidden">
+      <div id="placeholderKunjungan" class="rounded-2xl border border-dashed border-slate-200 bg-white p-8 text-center shadow-sm">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100">
+          <i data-lucide="map-pin" class="h-6 w-6 text-slate-400"></i>
+        </div>
+        <p class="mt-3 text-sm font-semibold text-slate-700">Data kunjungan belum tersedia</p>
+        <p class="mt-1 text-xs text-slate-400">Data kunjungan untuk <span id="psrDetail" class="font-semibold text-slate-600"></span> akan tampil di halaman ini.</p>
+      </div>
     </section>
   </main>
 
+  <div id="navOverlay" class="fixed inset-0 z-40 hidden bg-slate-900/40"></div>
+  <aside id="navDrawer" class="fixed right-0 top-0 z-50 h-full w-72 translate-x-full bg-white shadow-xl transition-transform duration-300">
+    <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+      <p class="text-sm font-bold">Menu</p>
+      <button id="navClose" type="button" aria-label="Tutup menu"
+        class="flex h-9 w-9 items-center justify-center rounded-xl hover:bg-slate-100">
+        <i data-lucide="x" class="h-5 w-5"></i>
+      </button>
+    </div>
+    <nav class="space-y-1 p-3">
+      <a href="monitoring-kunjungan.html" class="flex items-center gap-3 rounded-xl bg-slate-100 px-3 py-3 text-sm font-semibold text-slate-900">
+        <i data-lucide="map-pin" class="h-4 w-4"></i> Monitoring Kunjungan
+      </a>
+      <a href="data-tim-sales.html" class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+        <i data-lucide="users" class="h-4 w-4"></i> Data Tim Sales
+      </a>
+      <a href="monitoring-insentif-sc.html" class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+        <i data-lucide="wallet" class="h-4 w-4"></i> Monitoring Insentif SC
+      </a>
+    </nav>
+  </aside>
+
+  <script src="sheet.js"></script>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-  <script>if (window.lucide) window.lucide.createIcons();</script>
-  <script src="nav.js"></script>
-</body>
-</html>
+  <script>
+  (function () {
+    "use strict";
+    const KUNCI_PSR = "resumeGt";
+    const el = (id) => document.getElementById(id);
+    const bersih = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+    const norm = (s) => bersih(s).normalize("NFKC").toLocaleUpperCase("id-ID");
+    const escHtml = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const siap = (d) => !!d && (d.status === "ok" || d.status === "cache");
+    let dataPsr = [];
+
+    function tampilPesan(teks, tipe) {
+      const p = el("pesan");
+      if (!teks) { p.className = "hidden"; p.textContent = ""; return; }
+      p.className = "mt-4 rounded-xl px-4 py-3 text-sm " + (tipe === "error" ? "border border-rose-100 bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-600");
+      p.textContent = teks;
+    }
+    function tampilView(nama) {
+      ["viewPsr","viewDetail"].forEach((v) => el(v).classList.toggle("hidden", v !== nama));
+    }
+    function setKembali(href, label) {
+      const a = el("btnKembali");
+      if (!href) { a.classList.add("hidden"); return; }
+      a.href = href;
+      el("labelKembali").textContent = label;
+      a.classList.remove("hidden");
+    }
+    function ambilNamaPsr(d) {
+      const hasil = [];
+      const sudah = new Set();
+      for (const o of d.objects || []) {
+        const kunciNama = Object.keys(o).find((k) => norm(k) === "NAMA PSR");
+        const nama = bersih(kunciNama ? o[kunciNama] : "");
+        if (!nama || /\b(TOTAL|JUMLAH)\b/i.test(nama)) continue;
+        const k = norm(nama);
+        if (sudah.has(k)) continue;
+        sudah.add(k);
+        hasil.push(nama);
+      }
+      return hasil;
+    }
+    function renderPsr() {
+      const kata = 
