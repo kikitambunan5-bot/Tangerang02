@@ -550,5 +550,297 @@
     if (window.lucide) lucide.createIcons();
   })();
   </script>
+  <script>
+/* ====== PILIH TANGGAL 1-31 PADA DAFTAR OUTLET KUNJUNGAN ====== */
+(function () {
+  "use strict";
+
+  var SRC = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQDjOZV7Bgcr6RzOr7GaRCY8qYU41MhD6HzoXwSrKqgRocTrke9twbcKS8LF3w5H1KwZKqxbmo-DnS9/pub?gid=420365800&single=true&output=csv";
+  var qs = new URLSearchParams(location.search);
+  var PSR = qs.get("psr") || "";
+  var PERIODE = qs.get("periode") || "";
+  if (!PSR) return;
+
+  var kontainer = document.getElementById("listOutlet");
+  if (!kontainer) return;
+
+  var semua = [];
+  var bulanSemua = {};
+  var petaOutlet = {};
+  var daftarCari = [];
+  var hariAda = {};
+  var bulanIni = "";
+  var hariMaks = 31;
+  var hariAktif = 0;
+  var kunjunganBulan = 0;
+  var outletBulan = 0;
+  var obs = null;
+
+  function norm(s) {
+    return String(s == null ? "" : s).toUpperCase().replace(/\s+/g, " ").trim();
+  }
+  function normNama(s) {
+    return String(s == null ? "" : s).toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+  }
+  function dua(n) {
+    return (String(n).length < 2 ? "0" : "") + n;
+  }
+
+  function parseCsv(text) {
+    var rows = [], row = [], cur = "", kutip = false;
+    text = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charAt(i);
+      if (kutip) {
+        if (c === '"') {
+          if (text.charAt(i + 1) === '"') { cur += '"'; i++; }
+          else { kutip = false; }
+        } else { cur += c; }
+      } else if (c === '"') {
+        kutip = true;
+      } else if (c === ",") {
+        row.push(cur); cur = "";
+      } else if (c === "\n") {
+        row.push(cur); rows.push(row); row = []; cur = "";
+      } else {
+        cur += c;
+      }
+    }
+    row.push(cur);
+    rows.push(row);
+    return rows;
+  }
+
+  function cocokPsr(psr, karyawan) {
+    var a = normNama(psr);
+    var b = normNama(karyawan).replace(/^[A-Z]{1,3}\d{4,}\s+/, "");
+    if (!a || !b) return false;
+    return b === a || b.indexOf(a) === 0 || a.indexOf(b) === 0;
+  }
+
+  function ambilData(text) {
+    var rows = parseCsv(text);
+    var head = -1;
+    for (var i = 0; i < Math.min(rows.length, 40); i++) {
+      if (norm(rows[i] && rows[i][0]) === "VISIT ID") { head = i; break; }
+    }
+    if (head < 0) return [];
+
+    var H = {}, hr = rows[head] || [];
+    for (var h = 0; h < hr.length; h++) {
+      var k = norm(hr[h]);
+      if (k && !(k in H)) H[k] = h;
+    }
+    var iVisit = H["VISIT ID"];
+    var iKode = H["KODE PI"];
+    var iOutlet = H["NAMA OUTLET"];
+    var iTgl = H["TANGGAL KUNJUNGAN"];
+    var iKary = H["NAMA KARYAWAN"];
+    var iMain = H["MAIN EMPLOYEE"];
+    if (iVisit == null || iTgl == null || iKary == null) return [];
+
+    var lihat = {}, hasil = [];
+    for (var r = head + 1; r < rows.length; r++) {
+      var b = rows[r];
+      if (!b || !b.length) continue;
+      var id = norm(b[iVisit]);
+      if (!id) continue;
+
+      var flag = iMain == null ? "" : norm(b[iMain]);
+      if (flag === "FALSE" || flag === "0" || flag === "NO" || flag === "N") continue;
+
+      var m = norm(b[iTgl]).match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (!m) continue;
+      var ym = m[1] + dua(m[2]);
+      bulanSemua[ym] = true;
+
+      if (!cocokPsr(PSR, b[iKary])) continue;
+      if (lihat[id]) continue;
+      lihat[id] = true;
+
+      hasil.push({
+        id: id,
+        kode: String(b[iKode] == null ? "" : b[iKode]).trim(),
+        nama: String(b[iOutlet] == null ? "" : b[iOutlet]).trim(),
+        ym: ym,
+        hari: Number(m[3])
+      });
+    }
+    return hasil;
+  }
+
+  function hitung() {
+    petaOutlet = {};
+    hariAda = {};
+    daftarCari = [];
+    kunjunganBulan = 0;
+    outletBulan = 0;
+
+    for (var i = 0; i < semua.length; i++) {
+      var r = semua[i];
+      if (r.ym !== bulanIni) continue;
+      kunjunganBulan++;
+      var kunci = normNama(r.kode || r.nama) || "TANPA NAMA";
+      if (!petaOutlet[kunci]) petaOutlet[kunci] = { nama: r.nama, kode: r.kode, hari: {} };
+      petaOutlet[kunci].hari[r.hari] = true;
+      hariAda[r.hari] = true;
+    }
+
+    var kunciArr = Object.keys(petaOutlet);
+    outletBulan = kunciArr.length;
+
+    daftarCari = kunciArr.map(function (k) {
+      var o = petaOutlet[k];
+      return { o: o, n: normNama(o.nama), k: normNama(o.kode) };
+    }).sort(function (a, b) {
+      return b.n.length - a.n.length;
+    });
+  }
+
+  function cariOutletKartu(teks) {
+    var t = normNama(teks);
+    if (!t) return null;
+    for (var i = 0; i < daftarCari.length; i++) {
+      var x = daftarCari[i];
+      if (x.n.length > 2 && t.indexOf(x.n) > -1) return x.o;
+    }
+    for (var j = 0; j < daftarCari.length; j++) {
+      var y = daftarCari[j];
+      if (y.k.length > 3 && t.indexOf(y.k) > -1) return y.o;
+    }
+    return null;
+  }
+
+  function setAngka(id, n) {
+    var e = document.getElementById(id);
+    if (!e) return;
+    var t = e.textContent || "";
+    var s = Number(n).toLocaleString("id-ID");
+    if (/\d/.test(t)) e.textContent = t.replace(/[\d.]+/, s);
+    else e.textContent = s;
+  }
+
+  function terapkan() {
+    var anak = [];
+    for (var i = 0; i < kontainer.children.length; i++) anak.push(kontainer.children[i]);
+
+    var tampil = 0;
+    for (var j = 0; j < anak.length; j++) {
+      var c = anak[j];
+      var oke = true;
+      if (hariAktif) {
+        var o = cariOutletKartu(c.textContent || "");
+        oke = !!(o && o.hari[hariAktif]);
+      }
+      if (oke) {
+        if (c.getAttribute("data-tglsembunyi") === "1") {
+          c.style.display = "";
+          c.removeAttribute("data-tglsembunyi");
+        }
+        tampil++;
+      } else {
+        c.style.display = "none";
+        c.setAttribute("data-tglsembunyi", "1");
+      }
+    }
+
+    var kosong = document.getElementById("listOutletKosong");
+    if (kosong) {
+      if (tampil > 0) kosong.classList.add("hidden");
+      else { kosong.classList.remove("hidden"); kosong.style.display = ""; }
+    }
+
+    if (hariAktif) {
+      var kj = 0, ot = 0;
+      for (var a = 0; a < semua.length; a++) {
+        if (semua[a].ym === bulanIni && semua[a].hari === hariAktif) kj++;
+      }
+      for (var ky in petaOutlet) {
+        if (petaOutlet[ky].hari[hariAktif]) ot++;
+      }
+      setAngka("rkKunjungan", kj);
+      setAngka("rkOutlet", ot);
+    } else {
+      setAngka("rkKunjungan", kunjunganBulan);
+      setAngka("rkOutlet", outletBulan);
+    }
+
+    setAngka("jumlahOutlet", tampil);
+  }
+
+  function kelasChip(aktif) {
+    var btns = document.querySelectorAll("#filterBulan button");
+    var ka = "", kn = "";
+    for (var i = 0; i < btns.length; i++) {
+      var c = (btns[i].className || "").replace(/\bflex-1\b/g, "").replace(/\bw-full\b/g, "").replace(/\s+/g, " ").trim();
+      if (!c) continue;
+      var aktifkah = /text-white/.test(c) || /bg-(slate|emerald|teal|blue|indigo|green)-(600|700|800|900)/.test(c);
+      if (aktifkah) { if (!ka) ka = c; }
+      else { if (!kn) kn = c; }
+    }
+    if (aktif) return ka || "shrink-0 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white";
+    return kn || "shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600";
+  }
+
+  function buatPemilih() {
+    var fb = document.getElementById("filterBulan");
+    if (!fb || !fb.parentNode) return;
+    var lama = document.getElementById("filterTanggal");
+    if (lama && lama.parentNode) lama.parentNode.removeChild(lama);
+
+    var row = document.createElement("div");
+    row.id = "filterTanggal";
+    row.className = "mt-2 flex gap-1.5 overflow-x-auto pb-1";
+
+    var pilihan = [{ v: 0, t: "Semua" }];
+    for (var d = 1; d <= hariMaks; d++) pilihan.push({ v: d, t: String(d) });
+
+    pilihan.forEach(function (p) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = p.t;
+      b.setAttribute("data-hari", String(p.v));
+      b.className = kelasChip(p.v === hariAktif);
+      if (p.v > 0 && !hariAda[p.v]) b.classList.add("opacity-40");
+      b.addEventListener("click", function () {
+        hariAktif = p.v;
+        for (var i = 0; i < row.children.length; i++) {
+          var x = row.children[i];
+          var v = Number(x.getAttribute("data-hari"));
+          x.className = kelasChip(v === hariAktif);
+          if (v > 0 && !hariAda[v]) x.classList.add("opacity-40");
+        }
+        terapkan();
+      });
+      row.appendChild(b);
+    });
+
+    fb.parentNode.insertBefore(row, fb.nextSibling);
+  }
+
+  fetch(SRC, { cache: "no-store" })
+    .then(function (r) { return r.text(); })
+    .then(function (txt) {
+      semua = ambilData(txt);
+      var daftar = Object.keys(bulanSemua).sort();
+      bulanIni = PERIODE || (daftar.length ? daftar[daftar.length - 1] : "");
+      if (!bulanIni) return;
+
+      var th = Number(bulanIni.slice(0, 4));
+      var bl = Number(bulanIni.slice(4, 6));
+      hariMaks = new Date(th, bl, 0).getDate();
+
+      hitung();
+      buatPemilih();
+      terapkan();
+
+      if (!obs && window.MutationObserver) {
+        obs = new MutationObserver(function () { terapkan(); });
+        obs.observe(kontainer, { childList: true });
+      }
+    })
+    .catch(function () {});
+})();
+</script>
 </body>
 </html>
