@@ -1245,5 +1245,346 @@
   pantau();
 })();
 </script>
+  <script>
+/* ====== PEMBEDA & FILTER STATUS EVALUASI DI DAFTAR OUTLET KUNJUNGAN ====== */
+(function () {
+  "use strict";
+
+  var qs = new URLSearchParams(location.search);
+  var PSR = qs.get("psr") || "";
+  var OUTLET = qs.get("outlet") || "";
+  if (!PSR || OUTLET) return;
+
+  var list = document.getElementById("listOutlet");
+  if (!list) return;
+
+  var KUNCI = "sfa_eval_kunjungan_v1";
+  var NAMA_BULAN = {
+    januari: "01", februari: "02", maret: "03", april: "04",
+    mei: "05", juni: "06", juli: "07", agustus: "08",
+    september: "09", oktober: "10", november: "11", desember: "12"
+  };
+
+  var filterAktif = "semua";
+  var bar = null;
+  var noteEl = null;
+  var obs = null;
+  var timer = null;
+
+  var gaya = document.createElement("style");
+  gaya.textContent = ".eval-sembunyi{display:none !important;}";
+  document.head.appendChild(gaya);
+
+  function norm(s) {
+    return String(s == null ? "" : s).toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+  }
+
+  function baca() {
+    try { return JSON.parse(localStorage.getItem(KUNCI) || "{}") || {}; }
+    catch (e) { return {}; }
+  }
+
+  function bulanAktif() {
+    var p = qs.get("periode") || "";
+    if (/^\d{6}$/.test(p)) return p;
+    var fb = document.getElementById("filterBulan");
+    if (fb) {
+      var btns = fb.querySelectorAll("button");
+      for (var i = 0; i < btns.length; i++) {
+        var c = btns[i].className || "";
+        var aktif = /text-white/.test(c) || /bg-(slate|emerald|teal|blue|indigo|green)-(600|700|800|900)/.test(c);
+        if (!aktif) continue;
+        var m = String(btns[i].textContent || "").toLowerCase()
+          .match(/(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+(\d{4})/);
+        if (m && NAMA_BULAN[m[1]]) return m[2] + NAMA_BULAN[m[1]];
+      }
+    }
+    return "";
+  }
+
+  function prefixBulan(b) {
+    return b ? (b.slice(0, 4) + "-" + b.slice(4, 6)) : "";
+  }
+
+  function infoKartu(card) {
+    if (card.__evalInfo) return card.__evalInfo;
+
+    var raw = String(card.textContent || "");
+    var teks = norm(raw);
+    var kandidat = [];
+
+    function tambah(s) {
+      s = norm(s);
+      if (s && kandidat.indexOf(s) < 0) kandidat.push(s);
+    }
+
+    var semuaEl = card.querySelectorAll("*");
+    for (var i = 0; i < semuaEl.length && kandidat.length < 8; i++) {
+      var e = semuaEl[i];
+      if (e.children && e.children.length) continue;
+      var t = String(e.textContent || "").trim();
+      if (!t) continue;
+      if (/kunjungan/i.test(t)) continue;
+      if (/^\d{1,2}\s+(jan|feb|mar|apr|mei|jun|jul|agu|sep|okt|nov|des)/i.test(t)) continue;
+      if (/^[\d\s:.,\/-]+$/.test(t)) continue;
+      tambah(t);
+    }
+
+    var baris = String(card.innerText || "").split(/\n+/);
+    for (var j = 0; j < baris.length && kandidat.length < 12; j++) {
+      var line = baris[j].trim();
+      if (!line) continue;
+      if (/kunjungan/i.test(line)) continue;
+      tambah(line);
+      var pecah = line.split(/[·•|]/);
+      if (pecah.length > 1) {
+        for (var k = 0; k < pecah.length; k++) tambah(pecah[k]);
+      }
+    }
+
+    var total = 0;
+    var mt = raw.match(/(\d+)\s*(?:×|x|X|kali)\s*kunjungan/i)
+          || raw.match(/kunjungan\s*[:()]?\s*(\d+)/i)
+          || raw.match(/(\d+)\s*kunjungan/i);
+    if (mt) total = Number(mt[1]) || 0;
+
+    card.__evalInfo = { teks: teks, nama: kandidat, total: total };
+    return card.__evalInfo;
+  }
+
+  function cocokToken(tok, info) {
+    var t = norm(tok);
+    if (!t) return false;
+    for (var i = 0; i < info.nama.length; i++) {
+      if (info.nama[i] === t) return true;
+    }
+    if (/\d/.test(t)) {
+      if ((" " + info.teks + " ").indexOf(" " + t + " ") > -1) return true;
+    }
+    return false;
+  }
+
+  function gayaChip(aktif) {
+    return "flex:0 0 auto;white-space:nowrap;cursor:pointer;border-radius:12px;padding:6px 12px;font-size:11px;font-weight:700;font-family:inherit;" +
+      (aktif
+        ? "border:1px solid #0f172a;background:#0f172a;color:#fff;"
+        : "border:1px solid #e2e8f0;background:#fff;color:#475569;");
+  }
+
+  function pasangBar() {
+    if (document.getElementById("filterEvaluasiOutlet")) {
+      bar = document.getElementById("filterEvaluasiOutlet");
+      noteEl = document.getElementById("evalOutletKosong");
+      return;
+    }
+
+    bar = document.createElement("div");
+    bar.id = "filterEvaluasiOutlet";
+    bar.style.cssText = "display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;margin:2px 0 2px";
+
+    var pilihan = [
+      { v: "semua", t: "Semua" },
+      { v: "lengkap", t: "Sudah lengkap" },
+      { v: "sebagian", t: "Sebagian" },
+      { v: "belum", t: "Belum" }
+    ];
+
+    pilihan.forEach(function (p) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = p.t;
+      b.setAttribute("data-f", p.v);
+      b.style.cssText = gayaChip(p.v === filterAktif);
+      b.addEventListener("click", function () {
+        filterAktif = p.v;
+        for (var i = 0; i < bar.children.length; i++) {
+          var x = bar.children[i];
+          x.style.cssText = gayaChip((x.getAttribute("data-f") || "") === filterAktif);
+        }
+        terapkan();
+      });
+      bar.appendChild(b);
+    });
+
+    list.parentNode.insertBefore(bar, list);
+
+    noteEl = document.createElement("div");
+    noteEl.id = "evalOutletKosong";
+    noteEl.style.cssText = "display:none;margin:8px 0 4px;padding:10px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;color:#64748b;font-size:12px;font-weight:600;text-align:center";
+    noteEl.textContent = "Tidak ada outlet dengan status evaluasi ini.";
+    list.parentNode.insertBefore(noteEl, list);
+  }
+
+  function pastikanBadge(card) {
+    var b = card.querySelector("[data-eval-badge]");
+    if (b) return b;
+    b = document.createElement("span");
+    b.setAttribute("data-eval-badge", "1");
+    b.style.cssText = "display:flex;align-items:center;gap:5px;margin-top:8px;padding:5px 8px;border-radius:8px;font-size:10.5px;font-weight:700;line-height:1.2";
+    b.textContent = "Belum dievaluasi";
+    card.appendChild(b);
+    return b;
+  }
+
+  function aturBadge(b, status, selesai, total) {
+    var kunci = status + "|" + selesai + "|" + total;
+    if (b.getAttribute("data-status") === kunci) return;
+    b.setAttribute("data-status", kunci);
+
+    if (status === "lengkap") {
+      b.textContent = "\u2713 Evaluasi & plan " + selesai + "/" + total;
+      b.style.background = "#ecfdf5";
+      b.style.color = "#047857";
+      b.style.border = "1px solid #a7f3d0";
+    } else if (status === "sebagian") {
+      b.textContent = "Evaluasi & plan " + selesai + "/" + total;
+      b.style.background = "#fffbeb";
+      b.style.color = "#b45309";
+      b.style.border = "1px solid #fde68a";
+    } else {
+      b.textContent = "Belum dievaluasi";
+      b.style.background = "#f8fafc";
+      b.style.color = "#94a3b8";
+      b.style.border = "1px solid #e2e8f0";
+    }
+  }
+
+  function setAngka(id, n) {
+    var e = document.getElementById(id);
+    if (!e) return;
+    var t = e.textContent || "";
+    var s = Number(n).toLocaleString("id-ID");
+    if (/\d/.test(t)) e.textContent = t.replace(/[\d.]+/, s);
+    else e.textContent = s;
+  }
+
+  function kartuKartu() {
+    var arr = [];
+    for (var i = 0; i < list.children.length; i++) {
+      var c = list.children[i];
+      if (!c || c.nodeType !== 1) continue;
+      if (!String(c.textContent || "").replace(/\s+/g, "")) continue;
+      arr.push(c);
+    }
+    return arr;
+  }
+
+  function terapkan() {
+    if (!list) return;
+    pasangBar();
+    var cards = kartuKartu();
+    if (!cards.length) return;
+
+    var data = baca();
+    var pb = prefixBulan(bulanAktif());
+    var psrN = norm(PSR);
+    var hitungToken = {};
+
+    for (var k in data) {
+      if (!Object.prototype.hasOwnProperty.call(data, k)) continue;
+      var rec = data[k];
+      if (!rec || rec.s !== true || !rec.t) continue;
+      if (typeof rec.p !== "string" || !rec.p.trim()) continue;
+
+      var bagian = String(k).split("|");
+      if (bagian.length < 4) continue;
+      if (norm(bagian[0]) !== psrN) continue;
+
+      var tgl = bagian[2] || "";
+      if (pb && tgl.indexOf(pb) !== 0) continue;
+
+      var tok = norm(bagian[1]);
+      if (!tok) continue;
+      hitungToken[tok] = (hitungToken[tok] || 0) + 1;
+    }
+
+    var infos = [];
+    for (var i = 0; i < cards.length; i++) infos.push(infoKartu(cards[i]));
+
+    var selesai = [];
+    for (var s = 0; s < cards.length; s++) selesai.push(0);
+
+    for (var tok2 in hitungToken) {
+      if (!Object.prototype.hasOwnProperty.call(hitungToken, tok2)) continue;
+      var cocok = [];
+      for (var x = 0; x < cards.length; x++) {
+        if (cocokToken(tok2, infos[x])) cocok.push(x);
+      }
+      if (!cocok.length) continue;
+
+      var target = -1;
+      if (cocok.length === 1) {
+        target = cocok[0];
+      } else {
+        var tepat = [];
+        for (var y = 0; y < cocok.length; y++) {
+          var nm = infos[cocok[y]].nama;
+          for (var z = 0; z < nm.length; z++) {
+            if (nm[z] === tok2) { tepat.push(cocok[y]); break; }
+          }
+        }
+        if (tepat.length === 1) target = tepat[0];
+      }
+      if (target > -1) selesai[target] += hitungToken[tok2];
+    }
+
+    var tampil = 0;
+
+    for (var j = 0; j < cards.length; j++) {
+      var card = cards[j];
+      var info = infos[j];
+      var done = selesai[j];
+      var total = info.total || 0;
+      if (done > total) total = done;
+
+      var status = "belum";
+      if (done > 0) status = (total > 0 && done >= total) ? "lengkap" : "sebagian";
+
+      var badge = pastikanBadge(card);
+      aturBadge(badge, status, done, total);
+
+      var sembunyi = false;
+      if (filterAktif === "lengkap") sembunyi = status !== "lengkap";
+      else if (filterAktif === "sebagian") sembunyi = status !== "sebagian";
+      else if (filterAktif === "belum") sembunyi = status !== "belum";
+
+      if (sembunyi) card.classList.add("eval-sembunyi");
+      else card.classList.remove("eval-sembunyi");
+
+      var terlihat = !sembunyi
+        && !card.classList.contains("hidden")
+        && card.style.display !== "none"
+        && card.getAttribute("data-tglsembunyi") !== "1";
+      if (terlihat) tampil++;
+    }
+
+    if (noteEl) noteEl.style.display = (tampil === 0 && filterAktif !== "semua") ? "block" : "none";
+    setAngka("jumlahOutlet", tampil);
+  }
+
+  function jadwalkan() {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () { timer = null; terapkan(); }, 40);
+  }
+
+  pasangBar();
+  terapkan();
+
+  if (window.MutationObserver) {
+    obs = new MutationObserver(jadwalkan);
+    obs.observe(list, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["style", "data-tglsembunyi"]
+    });
+  }
+
+  window.addEventListener("pageshow", jadwalkan);
+  window.addEventListener("storage", function (e) {
+    if (!e || e.key === KUNCI) jadwalkan();
+  });
+})();
+</script>
 </body>
 </html>
